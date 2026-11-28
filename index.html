@@ -205,6 +205,29 @@ figure.qimg figcaption{font-size:12.5px;color:var(--muted)}
 .perf-bar.low i{background:var(--bad)} .perf-bar.mid i{background:var(--mid)}
 .perf-pct{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-top:3px;text-align:right}
 .perf-note{font-size:13px;color:var(--muted);margin:0 0 14px}
+.trbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;justify-content:space-between;margin:10px 0 0;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-soft);font-size:14px;font-family:var(--f-ui)}
+.trbar[hidden]{display:none}
+.hist-h{font-family:var(--f-text);font-size:18px;margin:22px 0 8px}
+.hist-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 6px}
+.hist-tiles div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.hist-tiles b{font-family:var(--f-mono);font-size:19px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.hist-tiles span{font-size:12.5px;color:var(--muted);font-family:var(--f-ui)}
+@media (max-width:620px){.hist-tiles{grid-template-columns:1fr 1fr}}
+.hct{font-family:var(--f-ui);font-size:13px;color:var(--muted);margin:10px 0 2px}
+.hchart{width:100%;height:auto;display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.hchart .hb{stroke:var(--muted);stroke-width:1;opacity:.55}.hchart .hg{stroke:var(--line);stroke-width:1}
+.hchart .hx{font:11px var(--f-mono);fill:var(--muted)}.hchart .hv{font:600 11.5px var(--f-mono);fill:var(--ink)}
+.hchart .hbar{fill:var(--accent)}.hchart .hline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.hchart .hdot{fill:var(--accent);stroke:var(--surface);stroke-width:2}.hchart .hhit{fill:transparent}.hchart .hhit:hover{fill:var(--accent-soft);opacity:.5}
+.htb{margin:8px 0 0;font-size:13px}.htb summary{cursor:pointer;color:var(--accent);font-family:var(--f-ui)}
+.hist-scroll{overflow-x:auto}
+.hist-tb{width:100%;border-collapse:collapse;font-size:13.5px;font-family:var(--f-ui);margin-top:6px;background:var(--surface)}
+.hist-tb th,.hist-tb td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.hist-tb th:first-child,.hist-tb td:first-child{text-align:left}.hist-tb th{color:var(--muted);font-weight:600;font-size:12.5px}
+.hist-tb .up{color:var(--ok)}.hist-tb .dn{color:var(--bad)}.hist-tb .eq{color:var(--muted)}
+.att{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+.att-t{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:14px}.att-t span{font-size:12.5px;color:var(--muted);font-family:var(--f-ui)}
+.att .btn{flex:none;font-family:var(--f-ui)}.att-all{margin:0 0 10px}
 @media (max-width:520px){.perf-row{grid-template-columns:1fr 64px 84px;gap:8px;padding:9px 10px;font-size:13.5px}}
 .rep-q{margin-left:auto;font:inherit;font-family:var(--f-ui);font-size:12.5px;background:none;border:0;padding:2px 0;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .rep-q:hover{color:var(--accent)}
@@ -302,8 +325,10 @@ body.noscroll{overflow:hidden}
       <span id="s-lvl"></span>
       <span id="s-mk"></span>
       <button class="btn perf-btn" id="perf-btn" type="button">Desempenho por área</button>
+      <button class="btn" id="hist-btn" type="button" style="font-family:var(--f-ui);padding:6px 10px">Meu histórico</button>
       <button class="btn" id="rep-btn" type="button" style="font-family:var(--f-ui);padding:6px 10px">Reportes</button>
     </div>
+    <div class="trbar" id="trbar" hidden></div>
     <div class="cont" id="cont"></div>
     <details class="filt" id="filt"><summary>Filtros e opções <span class="fsum" id="filt-sum"></span></summary><div class="fbody">
     <div class="frow" role="group" aria-label="Área" id="f-area"><span class="flabel">Área</span></div>
@@ -347,7 +372,7 @@ body.noscroll{overflow:hidden}
 
   <div class="qactions">
     <button class="btn" id="btn-reset">Apagar respostas e recomeçar</button>
-    <span id="reset-confirm" class="hint" hidden>Toque de novo para confirmar.</span>
+    <span id="reset-confirm" class="hint" hidden>Toque de novo para confirmar. O “Meu histórico” fica guardado.</span>
     <button class="btn" id="btn-reset-f" hidden>Apagar respostas deste filtro</button>
     <span id="reset-f-confirm" class="hint" hidden></span>
   </div>
@@ -367,7 +392,7 @@ const IDX = {}; Q.forEach((q,i)=>IDX[q.id]=i);
 const PT = q => { if (q.pp) return q.pp; const t = (q.g||[]).find(x=>/^ME\d › Ponto \d+/.test(x)); return t ? +t.match(/Ponto (\d+)/)[1] : 999; };
 const ORDER = Q.map((q,i)=>i).sort((a,b)=>PT(Q[a])-PT(Q[b]) || a-b);
 let POS = {};
-const F0 = () => ({area:"all", sub:"all", lvl:"all", st:"all", og:"all"});
+const F0 = () => ({area:"all", sub:"all", lvl:"all", st:"all", og:"all", tr:null});   /* tr = treino {n: nome, ids: [pNNN…]} aberto pelo "Meu histórico" */
 let S = {}, F = Object.assign(F0(), {ord:"prog", seed:1}), page = 0;
 try { S = JSON.parse(localStorage.getItem(KEY) || "null") || null; } catch(e) { S = null; }
 if (!S) { S = {}; try { const o = JSON.parse(localStorage.getItem(OLD) || "null"); if (o) { Object.keys(o).forEach(k=>{ if (/^\d+$/.test(k)) S["p"+String(+k+1).padStart(3,"0")] = o[k]; }); } } catch(e) {} }
@@ -385,6 +410,18 @@ const status = i => answered(i) ? (rec(i).pick === Q[i].a ? "ok" : "bad") : (rec
 const areaOf = t => t.split(" › ")[0], subOf = t => t.split(" › ")[1];
 const esc = t => t.replace(/"/g,"&quot;");
 
+/* ---------- Diário permanente ----------
+   S._h = {pNNN: [[t, letra, acertou], …]}: cada resposta dada, em ordem (t = segundos desde 1970; t = 0 → respondida antes
+   de o diário existir, sem data). Vai junto com o progresso da conta e NÃO é apagado pelos botões "Apagar respostas".
+   "Ver gabarito sem responder" não conta como tentativa. S._hs = 1: respostas antigas já copiadas para o diário. */
+const H = () => S._h || (S._h = {});
+function hAdd(i, pick){ const a = H()[id(i)] || (H()[id(i)] = []); a.push([Math.floor(Date.now()/1000), pick, pick === Q[i].a ? 1 : 0]); }
+function hSeed(){
+  if (S._hs) return false;
+  Object.keys(S).forEach(k=>{ const r = S[k]; if (k[0] !== "_" && r && r.pick != null && IDX[k] != null && !(S._h && S._h[k] && S._h[k].length)) H()[k] = [[0, r.pick, r.pick === Q[IDX[k]].a ? 1 : 0]]; });
+  S._hs = 1; return true;
+}
+
 const STRIKE_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 10h12"/><path d="M6.5 6.2C7 4.9 8.3 4 10 4c2 0 3.4 1.1 3.4 2.6"/><path d="M13.6 13.2c-.3 1.6-1.7 2.8-3.7 2.8-2 0-3.5-1-3.8-2.6"/></svg>';
 
 /* Origem: q.og = {p:["TEA","TSA"], s:["2/14", …]} (qb/origem.json). Questões novas = sem prova e sem simulado. */
@@ -400,8 +437,10 @@ const OGL = v => v === "nova" ? "questões novas" : v.startsWith("s") ? "simulad
 /* Ordem aleatória: estável (mesma semente → mesma ordem); a semente muda quando o filtro muda ou em "Sortear de novo". */
 function hash(s){ let h = 2166136261; for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; }
 function filtered(){
+  const TR = F.tr && Array.isArray(F.tr.ids) ? new Set(F.tr.ids) : null;
   const L0 = ORDER.filter(i=>{
     const q = Q[i];
+    if (TR && !TR.has(q.id)) return false;
     if (F.area !== "all") {
       const tags = q.g.filter(t=>areaOf(t)===F.area);
       if (!tags.length) return false;
@@ -447,7 +486,7 @@ function renderFilters(){
   document.getElementById("reshuf").hidden = F.ord !== "rand";
   document.querySelectorAll(".panel .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.g==="pp" ? String(PAGE)===c.dataset.v : F[c.dataset.g]===c.dataset.v)));
   const STL = {open:"não respondidas", bad:"erradas", ok:"certas", img:"com imagem", mk:"só marcadas"};
-  const act = [F.area!=="all" ? (F.sub!=="all" ? F.area + " › " + F.sub : F.area) : "", F.lvl!=="all" ? LV[F.lvl] : "", F.st!=="all" ? STL[F.st] : "", F.og!=="all" ? OGL(F.og) : "", F.ord==="rand" ? "ordem aleatória" : ""].filter(Boolean);
+  const act = [F.area!=="all" ? (F.sub!=="all" ? F.area + " › " + F.sub : F.area) : "", F.lvl!=="all" ? LV[F.lvl] : "", F.st!=="all" ? STL[F.st] : "", F.og!=="all" ? OGL(F.og) : "", F.ord==="rand" ? "ordem aleatória" : "", F.tr ? "treino: " + F.tr.n : ""].filter(Boolean);
   const fsum = document.getElementById("filt-sum"); if (fsum) fsum.textContent = "· " + (act.length ? act.join(" · ") : "todas as questões") + " · " + PAGE + " por página";
 }
 
@@ -556,6 +595,8 @@ function nextOpen(from){
 
 function renderCont(){
   const el = document.getElementById("cont");
+  const trb = document.getElementById("trbar");
+  if (trb) { trb.hidden = !F.tr; if (F.tr) trb.innerHTML = `<span><b>Treino:</b> ${escH(F.tr.n)} · ${filtered().length} questões</span><button class="btn" type="button" id="tr-x">Sair do treino</button>`; }
   const n = Q.filter((q,i)=>done(i)).length;
   const last = S._last != null && IDX[S._last] != null ? IDX[S._last] : -1;
   const nx = nextOpen(last);
@@ -588,7 +629,7 @@ function updateStats(){
 }
 
 /* Botão "Apagar respostas deste filtro": só aparece com algum filtro ativo e mostra quantas questões da lista atual já foram feitas. */
-const filterOn = () => F.area!=="all" || F.sub!=="all" || F.lvl!=="all" || F.st!=="all" || F.og!=="all";
+const filterOn = () => !!F.tr || F.area!=="all" || F.sub!=="all" || F.lvl!=="all" || F.st!=="all" || F.og!=="all";
 const doneInFilter = () => filtered().filter(done);
 function paintResetF(){
   const b = document.getElementById("btn-reset-f"); if (!b) return;
@@ -625,7 +666,7 @@ document.getElementById("list").addEventListener("click", e=>{
         nx = e.target.closest(".next-open"), tg = e.target.closest(".qtag"), zi = e.target.closest(".zoomimg");
   if (zi) { openLB(zi.dataset.src); return; }
   const ro = e.target.closest(".rs-open"); if (ro) { openRS(ro.dataset.f, ro.dataset.s); return; }
-  if (tg) { const t = tg.dataset.t; F.area = areaOf(t); F.sub = subOf(t); F.st = "all"; F.lvl = "all"; F.og = "all"; saveF(); page = 0; renderList(true); return; }
+  if (tg) { const t = tg.dataset.t; F.area = areaOf(t); F.sub = subOf(t); F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
   if (nx) { const n = nextOpen(+nx.dataset.q); if (n != null) goTo(n); else nx.replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"Não há mais questões não respondidas neste filtro."})); return; }
   if (o && !o.disabled) {
     const i = +o.dataset.q, k = +o.dataset.k, s = st(i);
@@ -640,7 +681,7 @@ document.getElementById("list").addEventListener("click", e=>{
   } else if (go && !go.disabled) {
     const i = +go.dataset.q, s = st(i);
     if (s.sel == null) return;
-    s.pick = s.sel; S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
+    s.pick = s.sel; hAdd(i, s.pick); S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
   } else if (sk) {
     const i = +sk.dataset.q; st(i).seen = true; S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
   }
@@ -649,6 +690,7 @@ document.querySelector(".panel").addEventListener("click", e=>{
   const c = e.target.closest(".chip");
   if (c && c.dataset.g === "pp") { const first = page*PAGE; PAGE = +c.dataset.v; try { localStorage.setItem(KEY + "-pp", String(PAGE)); } catch(e) {} page = Math.floor(first/PAGE); renderList(false); return; }
   if (c) { F[c.dataset.g] = c.dataset.v; if (c.dataset.g === "area") F.sub = "all"; if (F.ord === "rand" && c.dataset.g !== "ord" || c.dataset.g === "ord" && c.dataset.v === "rand") F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
+  if (e.target.closest("#tr-x")) { F.tr = null; saveF(); page = 0; renderList(true); return; }
   if (e.target.closest("#reshuf")) { F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
   if (e.target.closest("#btn-cont")) { const last = S._last != null && IDX[S._last] != null ? IDX[S._last] : -1; const n = nextOpen(last); if (n != null) goTo(n); }
 });
@@ -676,13 +718,110 @@ function openPerf(){
   const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Desempenho por área"); o.innerHTML = h;
   o.addEventListener("click", e=>{ if (e.target.closest("#perf-x")) { o.remove(); document.body.classList.remove("noscroll"); return; }
     const r = e.target.closest(".perf-row[data-a]"); if (!r) return;
-    F.area = r.dataset.a; F.sub = r.dataset.s; F.st = "all"; F.lvl = "all"; F.og = "all"; saveF(); page = 0; o.remove(); document.body.classList.remove("noscroll"); renderList(true); });
+    F.area = r.dataset.a; F.sub = r.dataset.s; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; o.remove(); document.body.classList.remove("noscroll"); renderList(true); });
   document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
 }
 document.getElementById("perf-btn").addEventListener("click", openPerf);
 (function(){ const d = document.getElementById("filt"); try { if (localStorage.getItem(KEY + "-filt") === "1") d.open = true; } catch(e) {}
   d.addEventListener("toggle", ()=>{ try { localStorage.setItem(KEY + "-filt", d.open ? "1" : "0"); } catch(e) {} }); })();
 document.addEventListener("keydown", e=>{ if (e.key==="Escape") { const o = document.querySelector(".perf"); if (o) { o.remove(); document.body.classList.remove("noscroll"); } } });
+
+/* ---------- Meu histórico (lê só o diário S._h; nada aqui muda as respostas, exceto "Treinar estas") ---------- */
+const PTL = {}; Q.forEach(q=>{ if (PTL[q.pp]) return; const t = q.g.find(x=>{ const m = x.match(/Ponto (\d+)\b/); return m && +m[1] === q.pp; }); if (t) PTL[q.pp] = subOf(t); });
+const ptName = p => PTL[p] || ("Ponto " + p);
+function weekStart(t){ const d = new Date(t*1000); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return d; }
+const dm = d => String(d.getDate()).padStart(2,"0") + "/" + String(d.getMonth()+1).padStart(2,"0");
+function histData(){
+  const h = S._h || {}, pts = {}, wk = {}; let tot = 0, und = 0, nq = 0, redo = 0, f1 = 0, fl = 0;
+  Object.keys(h).forEach(k=>{
+    const i = IDX[k], a = h[k]; if (i == null || !a || !a.length) return;
+    const q = Q[i]; nq++; if (a.length > 1) redo++;
+    const first = a[0], last = a[a.length-1];
+    f1 += first[2] ? 1 : 0; fl += last[2] ? 1 : 0;
+    const P = pts[q.pp] || (pts[q.pp] = {p: q.pp, n: 0, f: 0, l: 0, redo: 0, bad: []});
+    P.n++; P.f += first[2] ? 1 : 0; P.l += last[2] ? 1 : 0; if (a.length > 1) P.redo++; if (!last[2]) P.bad.push(k);
+    a.forEach(x=>{ tot++; if (!x[0]) { und++; return; } const w = weekStart(x[0]).getTime(); const W = wk[w] || (wk[w] = {n: 0, ok: 0}); W.n++; W.ok += x[2] ? 1 : 0; });
+  });
+  return {pts, wk, tot, und, nq, redo, f1, fl};
+}
+const pc = (a, b) => b ? Math.round(100*a/b) : null;
+function weekCharts(wk){
+  const keys = Object.keys(wk).map(Number).sort((a,b)=>a-b);
+  if (!keys.length) return `<p class="perf-note">Ainda não há respostas com data. A partir de agora, cada questão respondida entra aqui, semana a semana.</p>`;
+  const now = weekStart(Date.now()/1000).getTime(), W7 = 7*864e5;
+  let start = Math.max(keys[0], now - 15*W7); const weeks = [];
+  for (let w = start; w <= now + 36e5; w = weekStart(w/1000 + 8*86400).getTime()) weeks.push(w);   /* semana a semana (resiste ao horário de verão) */
+  const rows = weeks.map(w=>({w, d: new Date(w), n: (wk[w]||{}).n || 0, ok: (wk[w]||{}).ok || 0}));
+  const Wd = Math.round(Math.max(320, Math.min(700, (window.innerWidth||700) - 34))), Hh = Wd < 500 ? 140 : 150, L = 34, Rr = 8, T = 12, B = 24, n = rows.length, cw = (Wd - L - Rr) / n, bw = Math.min(34, cw*0.62);
+  const x = k => L + cw*k + cw/2, stp = Math.max(1, Math.ceil(46/cw)), lab = k => (k % stp === (n-1) % stp) ? `<text x="${x(k)}" y="${Hh-6}" text-anchor="middle" class="hx">${dm(rows[k].d)}</text>` : "";
+  const mx = Math.max(...rows.map(r=>r.n)), top = Math.max(5, Math.ceil(mx/5)*5), yb = v => T + (Hh-T-B)*(1 - v/top);
+  let s1 = `<svg viewBox="0 0 ${Wd} ${Hh}" class="hchart" role="img" aria-label="Questões respondidas por semana">`
+    + `<line x1="${L}" x2="${Wd-Rr}" y1="${yb(0)}" y2="${yb(0)}" class="hb"/><line x1="${L}" x2="${Wd-Rr}" y1="${yb(top)}" y2="${yb(top)}" class="hg"/>`
+    + `<text x="${L-6}" y="${yb(top)+4}" text-anchor="end" class="hx">${top}</text><text x="${L-6}" y="${yb(0)+4}" text-anchor="end" class="hx">0</text>`;
+  rows.forEach((r,k)=>{ const tip = `<title>Semana de ${dm(r.d)}: ${r.n} ${r.n===1?"resposta":"respostas"}${r.n?`, ${r.ok} certas (${pc(r.ok,r.n)}%)`:""}</title>`;
+    if (r.n) { const y = yb(r.n), x0 = x(k)-bw/2, rr = Math.min(4, (yb(0)-y)/2);
+      s1 += `<path class="hbar" d="M${x0},${yb(0)}V${y+rr}Q${x0},${y} ${x0+rr},${y}H${x0+bw-rr}Q${x0+bw},${y} ${x0+bw},${y+rr}V${yb(0)}Z"/>`; }
+    if (r.n && r.n === mx) s1 += `<text x="${x(k)}" y="${yb(r.n)-4}" text-anchor="middle" class="hv">${r.n}</text>`;
+    s1 += `<rect x="${x(k)-cw/2}" y="${T}" width="${cw}" height="${Hh-T-B}" class="hhit">${tip}</rect>` + lab(k); });
+  s1 += `</svg>`;
+  const yp = v => T + (Hh-T-B)*(1 - v/100);
+  let s2 = `<svg viewBox="0 0 ${Wd} ${Hh}" class="hchart" role="img" aria-label="Aproveitamento por semana">`;
+  [0,50,100].forEach(v=>{ s2 += `<line x1="${L}" x2="${Wd-Rr}" y1="${yp(v)}" y2="${yp(v)}" class="${v?"hg":"hb"}"/><text x="${L-6}" y="${yp(v)+4}" text-anchor="end" class="hx">${v}%</text>`; });
+  let seg = [], path = "";
+  rows.forEach((r,k)=>{ if (r.n) seg.push([x(k), yp(100*r.ok/r.n)]); else { if (seg.length) path += "M" + seg.map(p=>p.join(",")).join("L"); seg = []; } });
+  if (seg.length) path += "M" + seg.map(p=>p.join(",")).join("L");
+  if (path) s2 += `<path d="${path}" class="hline"/>`;
+  let lastK = -1; rows.forEach((r,k)=>{ if (r.n) lastK = k; });
+  rows.forEach((r,k)=>{ if (r.n) { const p = pc(r.ok,r.n); s2 += `<circle cx="${x(k)}" cy="${yp(p)}" r="4.5" class="hdot"/>`; if (k === lastK) s2 += `<text x="${x(k)}" y="${yp(p) - 9}" text-anchor="middle" class="hv">${p}%</text>`; }
+    s2 += `<rect x="${x(k)-cw/2}" y="${T}" width="${cw}" height="${Hh-T-B}" class="hhit"><title>Semana de ${dm(r.d)}: ${r.n ? pc(r.ok,r.n) + "% de acerto (" + r.ok + "/" + r.n + ")" : "sem respostas"}</title></rect>` + lab(k); });
+  s2 += `</svg>`;
+  const tb = `<details class="htb"><summary>Ver em tabela</summary><table class="hist-tb"><thead><tr><th>Semana de</th><th>Respostas</th><th>Certas</th><th>Acerto</th></tr></thead><tbody>`
+    + rows.slice().reverse().filter(r=>r.n).map(r=>`<tr><td>${dm(r.d)}/${r.d.getFullYear()}</td><td>${r.n}</td><td>${r.ok}</td><td>${pc(r.ok,r.n)}%</td></tr>`).join("") + `</tbody></table></details>`;
+  return `<div class="hct">Questões respondidas por semana</div>${s1}<div class="hct">Aproveitamento por semana (% de acerto)</div>${s2}${tb}`;
+}
+function openHist(){
+  const D = histData(), P = Object.values(D.pts).sort((a,b)=>a.p-b.p);
+  const dl = (a, b) => { if (a == null || b == null) return ""; const d = b - a; return d > 0 ? `<span class="up">▲ ${d}</span>` : d < 0 ? `<span class="dn">▼ ${-d}</span>` : `<span class="eq">=</span>`; };
+  const att = P.filter(x=>x.bad.length && x.n >= 3 && pc(x.l, x.n) < 70).sort((a,b)=>pc(a.l,a.n)-pc(b.l,b.n) || b.bad.length-a.bad.length).slice(0, 10);
+  const allBad = att.reduce((s,x)=>s.concat(x.bad), []);
+  let h = `<div class="in"><div class="perf-h"><h2>Meu histórico</h2><button class="btn" id="perf-x">Fechar ✕</button></div>
+    <p class="perf-note">Diário permanente: guarda cada resposta que você deu, com a data, e <b>não é apagado</b> pelos botões “Apagar respostas”. Conta só quando você responde (ver o gabarito sem responder não entra).${D.und ? ` As ${D.und} respostas dadas antes do diário existir entram como 1ª tentativa, mas sem data (fora do gráfico semanal).` : ""}</p>`;
+  if (!D.tot) { h += `<div class="empty">Nenhuma resposta ainda. Responda algumas questões e volte aqui.</div></div>`; }
+  else {
+    h += `<div class="hist-tiles">
+      <div><b>${D.tot}</b><span>respostas no diário</span></div>
+      <div><b>${D.nq}</b><span>questões diferentes</span></div>
+      <div><b>${D.redo}</b><span>refeitas (2+ vezes)</span></div>
+      <div><b>${pc(D.f1,D.nq)}% → ${pc(D.fl,D.nq)}%</b><span>acerto na 1ª → última tentativa</span></div></div>`;
+    h += `<h3 class="hist-h">Evolução semanal</h3>` + weekCharts(D.wk);
+    h += `<h3 class="hist-h">Pontos de atenção</h3>`;
+    if (!att.length) h += `<p class="perf-note">Nenhum ponto abaixo de 70% na última tentativa (com pelo menos 3 questões feitas). Bom sinal.</p>`;
+    else {
+      h += `<p class="perf-note">Pontos com menos de 70% de acerto na <b>última</b> tentativa (mín. 3 questões feitas), do pior para o melhor. “Treinar estas” abre só as questões que você errou da última vez e as libera para responder de novo (a resposta antiga continua no diário).</p>
+        <div class="att-all"><button class="btn primary tr-go" type="button" data-k="all">Treinar todas (${allBad.length})</button></div>`;
+      h += att.map((x,k)=>`<div class="att"><div class="att-t"><b>${escH(ptName(x.p))}</b><span>${pc(x.l,x.n)}% na última tentativa · ${x.bad.length} ${x.bad.length===1?"errada":"erradas"} de ${x.n}</span></div><button class="btn tr-go" type="button" data-k="${k}">Treinar estas (${x.bad.length})</button></div>`).join("");
+    }
+    h += `<h3 class="hist-h">Primeira × última tentativa por ponto</h3>
+      <p class="perf-note">Para cada questão feita, compara a primeira resposta com a mais recente. Se a última for melhor, você aprendeu com os comentários; igual ou pior, vale revisar o resumo.</p>
+      <div class="hist-scroll"><table class="hist-tb pts"><thead><tr><th>Ponto</th><th>Feitas</th><th>Refeitas</th><th>1ª</th><th>Última</th><th>Δ</th></tr></thead><tbody>`
+      + P.map(x=>`<tr><td>${escH(ptName(x.p))}</td><td>${x.n}</td><td>${x.redo}</td><td>${pc(x.f,x.n)}%</td><td>${pc(x.l,x.n)}%</td><td>${dl(pc(x.f,x.n), pc(x.l,x.n))}</td></tr>`).join("")
+      + `</tbody></table></div><p class="perf-note">Δ = diferença em pontos percentuais entre a última e a 1ª tentativa.</p></div>`;
+  }
+  const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Meu histórico"); o.innerHTML = h;
+  const close = () => { o.remove(); document.body.classList.remove("noscroll"); };
+  let armedT = null;
+  o.addEventListener("click", e=>{
+    if (e.target.closest("#perf-x")) { close(); return; }
+    const b = e.target.closest(".tr-go"); if (!b) return;
+    const ids = b.dataset.k === "all" ? allBad : att[+b.dataset.k].bad, nome = b.dataset.k === "all" ? "pontos de atenção" : ptName(att[+b.dataset.k].p);
+    if (armedT !== b) { armedT = b; const t0 = b.textContent; b.textContent = `Toque de novo: libera ${ids.length} para refazer`; setTimeout(()=>{ if (armedT === b) { armedT = null; b.textContent = t0; } }, 4000); return; }
+    ids.forEach(k=>{ const r = S[k]; if (!r) return; delete r.pick; delete r.sel; delete r.seen; delete r.x; if (!Object.keys(r).length) delete S[k]; });
+    F = Object.assign(F, F0(), {tr: {n: nome, ids: ids.slice()}});
+    save(); saveF(); page = 0; close(); renderList(true);
+  });
+  document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
+}
+document.getElementById("hist-btn").addEventListener("click", openHist);
 
 /* ---------- Reportar erro ----------
    No app (login), window.REPORTES vem do shell e grava no Supabase (tabela "reportes"),
@@ -762,7 +901,7 @@ let armed = false;
 document.getElementById("btn-reset").addEventListener("click", ()=>{
   const m = document.getElementById("reset-confirm");
   if (!armed) { armed = true; m.hidden = false; setTimeout(()=>{ armed=false; m.hidden=true; }, 4000); return; }
-  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (S[k] && S[k].m) keep[k] = {m:1}; }); if (S._rz) keep._rz = S._rz; S = keep; save(); page = 0; renderList(true);
+  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (S[k] && S[k].m) keep[k] = {m:1}; }); if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
 });
 
 let armedF = false;
@@ -1026,6 +1165,7 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
 })();
 
 (function start(){
+  if (hSeed()) save();
   const any = Q.some((q,i)=>done(i));
   try { history.scrollRestoration = "manual"; } catch(e) {}
   if (any) { const last = S._last != null && IDX[S._last] != null ? IDX[S._last] : -1; const n = nextOpen(last);
@@ -1034,7 +1174,7 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
   renderList(false);
 })();
 
-SYNC.apply = s => { S = s && typeof s === "object" ? s : {}; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} const y = scrollY; renderList(false); scrollTo(0, y); };
+SYNC.apply = s => { S = s && typeof s === "object" ? s : {}; if (hSeed()) SYNC.push(S); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} const y = scrollY; renderList(false); scrollTo(0, y); };
 window.goTo = goTo; window.closeFull = closeFull; window.Qn = () => Q.length;
 }
 </script>
@@ -1174,6 +1314,13 @@ function merge(local, remote){
   const out = Object.assign({}, remote || {});
   Object.keys(local || {}).forEach(k => {
     if (k === "_last") return;
+    if (k === "_h") {   /* diário permanente: junta as tentativas dos dois lados, sem repetir */
+      const o = {};
+      [(remote||{})._h || {}, local._h || {}].forEach(src => Object.entries(src).forEach(([q, a]) => {
+        const m = new Map((o[q] || []).map(x => [x[0] + ":" + x[1], x])); (a || []).forEach(x => m.set(x[0] + ":" + x[1], x));
+        o[q] = [...m.values()].sort((x, y) => x[0] - y[0]); }));
+      out._h = o; return; }
+    if (k === "_hs") { out._hs = 1; return; }
     if (k === "_rz") { const o = Object.assign({}, (remote||{})._rz || {}); Object.entries(local._rz || {}).forEach(([f, v]) => { if (!o[f] || (v && +v.t > +o[f].t)) o[f] = v; }); out._rz = o; return; }
     const L = local[k], R = out[k];
     if (!R) out[k] = L;
