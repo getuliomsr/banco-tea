@@ -22,7 +22,7 @@ body.locked .wrap{display:none}
 .lcard .btn{justify-content:center;padding:11px 14px;font-size:15px}
 .lerr{min-height:1.4em;margin:0;color:var(--bad);font-size:14px}
 .splash{color:var(--muted);font-size:15px}
-.acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 44px 0 0;font-size:13px;color:var(--muted)}
+.acct{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:2px 0 0;font-size:13px;color:var(--muted)}
 .acct .who{color:var(--ink);font-weight:500}
 .acct .sync.err{color:var(--bad)}
 .acct .lnk{font:inherit;background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
@@ -67,11 +67,24 @@ body.locked .wrap{display:none}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.55;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
 .wrap{max-width:760px;margin:0 auto}
-header.top{padding-block:32px 16px;position:relative}
-.tbtn{position:absolute;top:24px;right:0;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+header.top{padding-block:22px 4px}
+.hrow{display:flex;align-items:center;gap:12px}
+.hrow h1{flex:1;margin:0;font-size:clamp(21px,4.6vw,26px);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.hrow h1 .eyebrow{font-size:11.5px;font-weight:400}
+.nav{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none;padding:2px;margin-inline:-2px}
+.nav::-webkit-scrollbar{display:none}
+.nav button{flex:none;font:500 13.5px/1 var(--f-ui);padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+.nav button:hover{border-color:var(--accent)}
+.nav button.pri{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.nav button[aria-expanded="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#rz>summary{display:none}
+#rz:not([open]){display:none}
+#rz[open]{margin-top:10px}
+body.sess .q,body.sess .pager{scroll-margin-top:96px}
+.tbtn{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .tbtn:hover{color:var(--ink);border-color:var(--accent)}
 .tbtn svg{width:16px;height:16px}
-header.top .eyebrow{padding-right:44px}
 .eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 h1{font-family:var(--f-text);font-weight:600;font-size:clamp(25px,5vw,33px);line-height:1.15;margin:6px 0 10px;text-wrap:balance}
 .lede{color:var(--muted);max-width:64ch;margin:0}
@@ -306,31 +319,66 @@ details.rz[open] summary{border-bottom:1px solid var(--line)}
 .rzrep .rep-where{font-size:13px;color:var(--muted)}
 .full .fh{display:flex;justify-content:flex-end;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;border-bottom:1px solid var(--line);background:var(--surface)}
 body.noscroll{overflow:hidden}
+/* sessão de filtro (barra fixa no topo) e telas de filtros */
+.sbar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 0;padding:10px 12px;background:var(--surface);border:1px solid var(--accent);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.08);font-size:14px}
+.sbar[hidden]{display:none}
+.sbar .sb-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.sbar .sb-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbar .sb-t span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sbar .clock{font:500 17px var(--f-mono);font-variant-numeric:tabular-nums;color:var(--accent)}
+.sbar .btn{font-family:var(--f-ui);padding:8px 11px}
+.sbar .seg{display:flex;gap:4px;width:100%}
+.sbar .seg .chip{padding:6px 10px;font-size:12.5px}
+body.sess .stats,body.sess #cont,body.sess #filt,body.sess #trbar,body.sess .resets{display:none}
+body.sess .panel{margin-top:12px}
+.cell.ans{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.badge{font:500 11px/1 var(--f-ui);letter-spacing:.03em;padding:4px 7px;border-radius:3px;border:1px solid var(--accent);color:var(--accent);white-space:nowrap}
+.nf{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:12px;margin:0 0 16px}
+.nf[hidden]{display:none}
+.nf .frow{gap:6px}
+.nf .chip .src{margin-left:2px}
+.nf .pk{font-family:var(--f-mono);font-size:12px;margin-right:4px}
+.nf .seg .chip{padding:7px 14px}
+.nf .ck{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer}
+.nf .ck input{width:18px;height:18px;accent-color:var(--accent)}
+.nf .go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.nf .go .src{font-size:13px}
+.fl-item{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+.fl-item .fi-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.fl-item .fi-t b{font-weight:600;font-size:14.5px}
+.fl-item .fi-t span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fl-item .fi-p{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:3px;max-width:220px}
+.fl-item .fi-p i{display:block;height:100%;background:var(--accent)}
+.fl-item .btn{font-family:var(--f-ui);flex:none}
+.fl-item .del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:6px;flex:none;font-family:var(--f-ui)}
+.fl-item .del:hover,.fl-item .del.armed{color:var(--bad)}
+.an-big{font:600 40px/1 var(--f-mono);font-variant-numeric:tabular-nums;margin:2px 0 4px}
+.an-act{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.an-act .btn{font-family:var(--f-ui)}
 </style>
 
 <div class="wrap">
   <header class="top">
-    <button class="tbtn" id="theme-btn" type="button" aria-label="Alternar modo claro/escuro" title="Modo claro/escuro"></button>
-    <div class="eyebrow">Estudo para TEA/TSA</div>
+    <div class="hrow"><h1>Banco de Questões <span class="eyebrow">TEA · TSA</span></h1><button class="tbtn" id="theme-btn" type="button" aria-label="Alternar modo claro/escuro" title="Modo claro/escuro"></button></div>
     <div class="acct" id="acct"></div>
-    <h1>Banco de Questões em Anestesiologia</h1>
+    <nav class="nav" aria-label="Seções">
+      <button type="button" class="pri" id="fl-btn">Filtros</button><button type="button" id="rz-btn" aria-expanded="false" aria-controls="rz">Resumos</button><button type="button" id="perf-btn">Desempenho</button><button type="button" id="hist-btn">Histórico</button><button type="button" id="rep-btn">Reportes</button>
+    </nav>
     <details class="rz" id="rz"><summary>Resumos <span class="src" id="rz-n"></span></summary><div class="rzs"><input id="rzq" type="search" placeholder="Buscar em todos os resumos (ex.: Aldrete, cloroprocaína)" autocomplete="off" spellcheck="false" aria-label="Buscar em todos os resumos"><div class="rzs-n" id="rzs-n" hidden></div><div class="rzs-res" id="rzs-res"></div></div><div class="rz-grid" id="rz-links"></div></details>
   </header>
 
+  <div class="sbar" id="sbar" hidden></div>
   <section class="panel" aria-label="Progresso e filtros">
-    <div class="stats" aria-live="polite">
+    <div class="stats" id="stats" aria-live="polite">
       <span>Respondidas <b id="s-done">0</b>/<b id="s-total">0</b></span>
       <span>Acertos <b id="s-ok">0</b></span>
       <span>Aproveitamento <b id="s-pct">—</b></span>
       <span id="s-lvl"></span>
       <span id="s-mk"></span>
-      <button class="btn perf-btn" id="perf-btn" type="button">Desempenho por área</button>
-      <button class="btn" id="hist-btn" type="button" style="font-family:var(--f-ui);padding:6px 10px">Meu histórico</button>
-      <button class="btn" id="rep-btn" type="button" style="font-family:var(--f-ui);padding:6px 10px">Reportes</button>
     </div>
     <div class="trbar" id="trbar" hidden></div>
     <div class="cont" id="cont"></div>
-    <details class="filt" id="filt"><summary>Filtros e opções <span class="fsum" id="filt-sum"></span></summary><div class="fbody">
+    <details class="filt" id="filt"><summary>Temas e opções <span class="fsum" id="filt-sum"></span></summary><div class="fbody">
     <div class="frow" role="group" aria-label="Área" id="f-area"><span class="flabel">Área</span></div>
     <div class="frow" role="group" aria-label="Subtema" id="f-sub" hidden><span class="flabel">Subtema</span></div>
     <div class="frow" role="group" aria-label="Dificuldade"><span class="flabel">Dificuldade</span>
@@ -362,7 +410,7 @@ body.noscroll{overflow:hidden}
     </div></details>
     <details class="sheet" id="sheet"><summary>Cartão-resposta</summary>
       <div class="grid" id="grid"></div>
-      <div class="legend">Verde: acerto · vermelho: erro · tracejado: gabarito visto sem responder · ★: marcada para revisar. Toque num número para ir à questão.</div>
+      <div class="legend" id="legend">Verde: acerto · vermelho: erro · tracejado: gabarito visto · ★: marcada</div>
     </details>
   </section>
 
@@ -370,7 +418,7 @@ body.noscroll{overflow:hidden}
   <main id="list"></main>
   <div class="pager" id="pager-bot"></div>
 
-  <div class="qactions">
+  <div class="qactions resets">
     <button class="btn" id="btn-reset">Apagar respostas e recomeçar</button>
     <span id="reset-confirm" class="hint" hidden>Toque de novo para confirmar. O “Meu histórico” fica guardado.</span>
     <button class="btn" id="btn-reset-f" hidden>Apagar respostas deste filtro</button>
@@ -397,16 +445,25 @@ let S = {}, F = Object.assign(F0(), {ord:"prog", seed:1}), page = 0;
 try { S = JSON.parse(localStorage.getItem(KEY) || "null") || null; } catch(e) { S = null; }
 if (!S) { S = {}; try { const o = JSON.parse(localStorage.getItem(OLD) || "null"); if (o) { Object.keys(o).forEach(k=>{ if (/^\d+$/.test(k)) S["p"+String(+k+1).padStart(3,"0")] = o[k]; }); } } catch(e) {} }
 try { const f = JSON.parse(localStorage.getItem(KEY + "-f") || "null"); if (f) F = Object.assign(F, f); } catch(e) {}
+if (F.sub !== "all" && !Array.isArray(F.sub)) F.sub = F.sub ? [F.sub] : "all";
 try { const pp = +localStorage.getItem(KEY + "-pp"); if ([10,20,50,100].includes(pp)) PAGE = pp; } catch(e) {}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} SYNC.push(S); }
 function saveF(){ try { localStorage.setItem(KEY + "-f", JSON.stringify(F)); } catch(e) {} }
 const id = i => Q[i].id;
-const st = i => S[id(i)] || (S[id(i)] = {});
-const rec = i => S[id(i)] || {};
+/* Filtros criados: S._f = {fid: {n, t, pts, ids, pt, sim, r: {pNNN: {sel, pick, seen, x}}, el, fim, u}} (vai junto com o progresso).
+   Com um filtro aberto (ACT), as respostas ficam no próprio filtro; a resposta dada também vai para o diário e para o progresso geral. */
+let ACT = null; try { ACT = localStorage.getItem(KEY + "-act") || null; } catch(e) {}
+const AF = () => ACT && S._f && S._f[ACT] && !S._f[ACT].del && Array.isArray(S._f[ACT].ids) ? S._f[ACT] : null;
+const simOn = () => { const f = AF(); return !!(f && f.sim && !f.fim); };
+const fimOn = () => { const f = AF(); return !!(f && f.sim && f.fim); };
+const st = i => { const f = AF(); if (f) { const r = f.r || (f.r = {}); return r[id(i)] || (r[id(i)] = {}); } return S[id(i)] || (S[id(i)] = {}); };
+const rec = i => { const f = AF(); if (f) return (f.r && f.r[id(i)]) || {}; return S[id(i)] || {}; };
+const grec = i => S[id(i)] || {};
 const answered = i => rec(i).pick != null;
-const done = i => answered(i) || !!rec(i).seen;
-const marked = i => !!rec(i).m;
-const status = i => answered(i) ? (rec(i).pick === Q[i].a ? "ok" : "bad") : (rec(i).seen ? "seen" : "open");
+const done = i => simOn() ? false : fimOn() ? true : answered(i) || !!rec(i).seen;
+const marked = i => !!grec(i).m;
+const status = i => simOn() ? (answered(i) ? "ans" : "open") : answered(i) ? (rec(i).pick === Q[i].a ? "ok" : "bad") : (rec(i).seen ? "seen" : "open");
+const cellCls = i => { const s = status(i); return "cell" + (s==="ok"?" ok":s==="bad"?" bad":s==="seen"?" seen":s==="ans"?" ans":"") + (marked(i)?" mk":""); };
 const areaOf = t => t.split(" › ")[0], subOf = t => t.split(" › ")[1];
 const esc = t => t.replace(/"/g,"&quot;");
 
@@ -436,7 +493,10 @@ function ogMatch(q){
 const OGL = v => v === "nova" ? "questões novas" : v.startsWith("s") ? "simulado " + v.slice(1) : v;
 /* Ordem aleatória: estável (mesma semente → mesma ordem); a semente muda quando o filtro muda ou em "Sortear de novo". */
 function hash(s){ let h = 2166136261; for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; }
+let SBAD = false;   /* na revisão de um filtro: só erradas/em branco */
 function filtered(){
+  const AFf = AF();
+  if (AFf) { const L1 = AFf.ids.map(k=>IDX[k]).filter(i=>i!=null); return SBAD && !simOn() ? L1.filter(i=>status(i)!=="ok") : L1; }
   const TR = F.tr && Array.isArray(F.tr.ids) ? new Set(F.tr.ids) : null;
   const L0 = ORDER.filter(i=>{
     const q = Q[i];
@@ -444,7 +504,7 @@ function filtered(){
     if (F.area !== "all") {
       const tags = q.g.filter(t=>areaOf(t)===F.area);
       if (!tags.length) return false;
-      if (F.sub !== "all" && !tags.some(t=>subOf(t)===F.sub)) return false;
+      if (F.sub !== "all" && !tags.some(t=>F.sub.includes(subOf(t)))) return false;
     }
     if (F.lvl !== "all" && String(q.d) !== F.lvl) return false;
     if (!ogMatch(q)) return false;
@@ -461,6 +521,9 @@ function filtered(){
   return L0.slice().sort((a,b)=>pa(a)-pa(b) || pos[a]-pos[b]);
 }
 
+const ptNum = s => { const m = /^Ponto (\d+)/.exec(s); return m ? +m[1] : null; };
+function rangeTxt(ns){ const a = [...new Set(ns)].sort((x,y)=>x-y), out = []; for (let k = 0; k < a.length; k++) { let j = k; while (j+1 < a.length && a[j+1] === a[j]+1) j++; out.push(j - k >= 2 ? a[k] + "–" + a[j] : j > k ? a[k] + ", " + a[j] : String(a[k])); k = j; } return out.join(", "); }
+function subTxt(L){ if (L.length === 1) return L[0]; const ns = L.map(ptNum); return ns.every(n=>n!=null) ? "Pontos " + rangeTxt(ns) : L.join(" · "); }
 function renderFilters(){
   const areas = {}; Q.forEach(q=>{ new Set(q.g.map(areaOf)).forEach(a=>areas[a]=(areas[a]||0)+1); });
   const order = Object.keys(areas).sort((a,b)=>a.localeCompare(b,"pt",{numeric:true}));
@@ -473,7 +536,7 @@ function renderFilters(){
     const subs = {}; Q.forEach(q=>q.g.forEach(t=>{ if (areaOf(t)===F.area) subs[subOf(t)]=(subs[subOf(t)]||0)+1; }));
     fs.hidden = false;
     fs.innerHTML = `<span class="flabel">Subtema</span><button class="chip" data-g="sub" data-v="all">Todos</button>` + Object.keys(subs).sort((a,b)=>a.localeCompare(b,"pt",{numeric:true})).map(t=>`<button class="chip" data-g="sub" data-v="${esc(t)}">${t.replace(/^Ponto /,"")} <span class="src">${subs[t]}</span></button>`).join("");
-    if (F.sub !== "all" && !subs[F.sub]) { F.sub = "all"; saveF(); }
+    if (F.sub !== "all") { const v = F.sub.filter(x=>subs[x]); if (v.length !== F.sub.length) { F.sub = v.length ? v : "all"; saveF(); } }
   }
   const fo = document.getElementById("f-og");
   const oc = {TEA:0, TSA:0, nova:0}, sc = {};
@@ -484,9 +547,9 @@ function renderFilters(){
     + sims.map(x=>`<button class="chip" data-g="og" data-v="s${x}" title="Está no simulado TSA ${x}">Simulado ${x} <span class="src">${sc[x]}</span></button>`).join("")
     + (oc.nova ? `<button class="chip" data-g="og" data-v="nova" title="Questões feitas para o banco (não vieram de prova nem de simulado)">Questões novas <span class="src">${oc.nova}</span></button>` : "");
   document.getElementById("reshuf").hidden = F.ord !== "rand";
-  document.querySelectorAll(".panel .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.g==="pp" ? String(PAGE)===c.dataset.v : F[c.dataset.g]===c.dataset.v)));
+  document.querySelectorAll(".panel .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.g==="pp" ? String(PAGE)===c.dataset.v : c.dataset.g==="sub" && F.sub!=="all" ? F.sub.includes(c.dataset.v) : F[c.dataset.g]===c.dataset.v)));
   const STL = {open:"não respondidas", bad:"erradas", ok:"certas", img:"com imagem", mk:"só marcadas"};
-  const act = [F.area!=="all" ? (F.sub!=="all" ? F.area + " › " + F.sub : F.area) : "", F.lvl!=="all" ? LV[F.lvl] : "", F.st!=="all" ? STL[F.st] : "", F.og!=="all" ? OGL(F.og) : "", F.ord==="rand" ? "ordem aleatória" : "", F.tr ? "treino: " + F.tr.n : ""].filter(Boolean);
+  const act = [F.area!=="all" ? (F.sub!=="all" ? F.area + " › " + subTxt(F.sub) : F.area) : "", F.lvl!=="all" ? LV[F.lvl] : "", F.st!=="all" ? STL[F.st] : "", F.og!=="all" ? OGL(F.og) : "", F.ord==="rand" ? "ordem aleatória" : "", F.tr ? "treino: " + F.tr.n : ""].filter(Boolean);
   const fsum = document.getElementById("filt-sum"); if (fsum) fsum.textContent = "· " + (act.length ? act.join(" · ") : "todas as questões") + " · " + PAGE + " por página";
 }
 
@@ -508,7 +571,7 @@ function qHTML(i){
 
 function paint(i){
   const sec = document.getElementById("q"+i); if (!sec) return;
-  const q = Q[i], s = rec(i), d = done(i), strikes = s.x || [];
+  const q = Q[i], s = rec(i), d = done(i), strikes = s.x || [], sim = simOn();
   document.getElementById("lv"+i).hidden = !d;
   document.getElementById("sr"+i).hidden = !d; document.getElementById("tg"+i).hidden = !d;
   q.o.forEach((o,k)=>{
@@ -521,18 +584,18 @@ function paint(i){
       if (k === q.a) b.classList.add("right");
       else if (answered(i) && k === s.pick) b.classList.add("wrong");
       else b.classList.add("faded");
-    } else if (s.sel === k) b.classList.add("sel");
+    } else if ((sim ? s.pick : s.sel) === k) b.classList.add("sel");
   });
   const go = document.getElementById("go"+i), sk = document.getElementById("sk"+i), hn = document.getElementById("hn"+i);
-  go.hidden = sk.hidden = d; go.disabled = s.sel == null;
-  hn.textContent = (!d && s.sel != null) ? `Marcada: ${L[s.sel]}` : "";
+  go.hidden = sk.hidden = d || sim; go.disabled = s.sel == null;
+  hn.textContent = (!d && !sim && s.sel != null) ? `Marcada: ${L[s.sel]}` : "";
   sec.querySelector(".fb").innerHTML = d ? fbHTML(i) : "";
 }
 
 function fbHTML(i){
   const q = Q[i], s = rec(i);
   let v;
-  if (!answered(i)) v = `<p class="verdict neutral">Gabarito: ${L[q.a]}</p>`;
+  if (!answered(i)) v = `<p class="verdict neutral">${fimOn() ? "Em branco. " : ""}Gabarito: ${L[q.a]}</p>`;
   else v = s.pick === q.a ? `<p class="verdict ok">Você acertou. Gabarito: ${L[q.a]}</p>` : `<p class="verdict bad">Você marcou ${L[s.pick]}. Gabarito: ${L[q.a]}</p>`;
   let h = `<div class="feedback">${v}`;
   if (q.ctx) h += `<div class="ctx"><b>Contexto.</b> ${q.ctx}</div>`;
@@ -552,7 +615,7 @@ function fbHTML(i){
   }).join("");
   h += (q.k?`<div class="key"><b>Conceito-chave.</b> ${q.k}</div>`:"") + `<p class="ref">Referência: ${q.rb||"Miller's Anesthesia, 10ª ed."} — ${q.r}</p>`;
   if (q.rs && q.rs.length) h += `<div class="rs-box"><span class="rs-lab">Revisar no resumo:</span> ${q.rs.map(r=>`<button class="rs-open" data-f="${r[0]}" data-s="${r[1]}">${r[2]}</button>`).join(" · ")}</div>`;
-  h += `<div class="nextbar"><button class="btn primary next-open" data-q="${i}">Próxima não respondida →</button></div></div>`;
+  h += fimOn() ? `</div>` : `<div class="nextbar"><button class="btn primary next-open" data-q="${i}">Próxima não respondida →</button></div></div>`;
   return h;
 }
 
@@ -580,6 +643,7 @@ function renderList(scrollTop){
 
 function goTo(i){
   const ids = filtered(); let pos = ids.indexOf(i);
+  if (pos < 0 && AF()) { leaveSess(); return goTo(i); }
   if (pos < 0) { F = Object.assign(F, F0()); saveF(); return goTo(i); }
   page = Math.floor(pos/PAGE); renderList(false);
   const el = document.getElementById("q"+i); if (el) el.scrollIntoView({block:"start"});
@@ -608,8 +672,8 @@ function renderCont(){
 function renderGrid(ids){
   const g = document.getElementById("grid"); g.innerHTML = "";
   ids.forEach((i,k)=>{
-    const c = document.createElement("button"); const s = status(i);
-    c.className = "cell" + (s==="ok"?" ok":s==="bad"?" bad":s==="seen"?" seen":"") + (marked(i)?" mk":"");
+    const c = document.createElement("button");
+    c.className = cellCls(i);
     c.textContent = k+1; c.id = "c"+i; c.setAttribute("aria-label","Ir para a questão "+(k+1)+(marked(i)?" (marcada)":""));
     c.addEventListener("click",()=>goTo(i));
     g.appendChild(c);
@@ -618,14 +682,14 @@ function renderGrid(ids){
 
 function updateStats(){
   let n=0, ok=0; const by={1:[0,0],2:[0,0],3:[0,0]};
-  Q.forEach((q,i)=>{ if (answered(i)) { n++; by[q.d][0]++; if (rec(i).pick===q.a){ ok++; by[q.d][1]++; } } });
+  Q.forEach((q,i)=>{ const g = grec(i); if (g.pick != null) { n++; by[q.d][0]++; if (g.pick===q.a){ ok++; by[q.d][1]++; } } });
   document.getElementById("s-done").textContent = n;
   document.getElementById("s-total").textContent = Q.length;
   document.getElementById("s-ok").textContent = ok;
   document.getElementById("s-pct").textContent = n ? Math.round(100*ok/n)+"%" : "—";
   const nm = Q.filter((q,i)=>marked(i)).length; document.getElementById("s-mk").innerHTML = nm ? `★ Marcadas <b>${nm}</b>` : "";
   document.getElementById("s-lvl").textContent = [1,2,3].filter(d=>by[d][0]).map(d=>`${LV[d]} ${by[d][1]}/${by[d][0]}`).join(" · ");
-  renderCont(); paintResetF();
+  renderCont(); paintResetF(); renderSess();
 }
 
 /* Botão "Apagar respostas deste filtro": só aparece com algum filtro ativo e mostra quantas questões da lista atual já foram feitas. */
@@ -643,8 +707,8 @@ function paintStar(i){
   b.setAttribute("aria-pressed", String(m)); b.querySelector(".si").textContent = m ? "★" : "☆"; b.querySelector(".sl").textContent = m ? "Marcada" : "Revisar";
 }
 function refreshCell(i){
-  const c = document.getElementById("c"+i); if (!c) return; const s = status(i);
-  c.className = "cell" + (s==="ok"?" ok":s==="bad"?" bad":s==="seen"?" seen":"") + (marked(i)?" mk":"");
+  const c = document.getElementById("c"+i); if (!c) return;
+  c.className = cellCls(i);
 }
 
 function openLB(src){
@@ -659,36 +723,41 @@ document.getElementById("list").addEventListener("click", e=>{
   const rq = e.target.closest(".rep-q");
   if (rq) { const f = document.getElementById("rf"+rq.dataset.q); f.hidden = !f.hidden; if (!f.hidden) { f.querySelector(".rep-msg").textContent = ""; f.querySelector("textarea").focus(); } return; }
   const sm = e.target.closest(".star");
-  if (sm) { const i = +sm.dataset.q, s = st(i); if (s.m) delete s.m; else s.m = 1; save(); paintStar(i); refreshCell(i); updateStats(); return; }
+  if (sm) { const i = +sm.dataset.q, s = S[id(i)] || (S[id(i)] = {}); if (s.m) delete s.m; else s.m = 1; save(); paintStar(i); refreshCell(i); updateStats(); return; }
   const rf = e.target.closest(".rep-form");
   if (rf) { if (e.target.closest(".rep-cancel")) rf.hidden = true; return; }
   const o = e.target.closest(".opt"), x = e.target.closest(".strike"), go = e.target.closest(".btn.primary:not(.next-open)"), sk = e.target.closest(".btn.ghost"),
         nx = e.target.closest(".next-open"), tg = e.target.closest(".qtag"), zi = e.target.closest(".zoomimg");
   if (zi) { openLB(zi.dataset.src); return; }
   const ro = e.target.closest(".rs-open"); if (ro) { openRS(ro.dataset.f, ro.dataset.s); return; }
-  if (tg) { const t = tg.dataset.t; F.area = areaOf(t); F.sub = subOf(t); F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
+  if (tg) { const t = tg.dataset.t; leaveSess(); F.area = areaOf(t); F.sub = [subOf(t)]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
   if (nx) { const n = nextOpen(+nx.dataset.q); if (n != null) goTo(n); else nx.replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"Não há mais questões não respondidas neste filtro."})); return; }
-  if (o && !o.disabled) {
+  if (o && !o.disabled && simOn()) {
+    const i = +o.dataset.q, k = +o.dataset.k, s = st(i);
+    if (s.pick === k) delete s.pick; else { s.pick = k; if (s.x) s.x = s.x.filter(v=>v!==k); }
+    tickSave(); paint(i); refreshCell(i); renderSess();
+  } else if (o && !o.disabled) {
     const i = +o.dataset.q, k = +o.dataset.k, s = st(i);
     s.sel = s.sel === k ? null : k;
     if (s.x && s.sel === k) s.x = s.x.filter(v=>v!==k);
-    save(); paint(i);
+    if (AF()) AF().u = now(); save(); paint(i);
   } else if (x && !x.disabled) {
     const i = +x.dataset.q, k = +x.dataset.k, s = st(i);
     s.x = s.x || [];
-    if (s.x.includes(k)) s.x = s.x.filter(v=>v!==k); else { s.x.push(k); if (s.sel === k) s.sel = null; }
-    save(); paint(i);
+    if (s.x.includes(k)) s.x = s.x.filter(v=>v!==k); else { s.x.push(k); if (s.sel === k) s.sel = null; if (simOn() && s.pick === k) delete s.pick; }
+    if (AF()) AF().u = now(); save(); paint(i); refreshCell(i); renderSess();
   } else if (go && !go.disabled) {
     const i = +go.dataset.q, s = st(i);
     if (s.sel == null) return;
-    s.pick = s.sel; hAdd(i, s.pick); S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
+    s.pick = s.sel; hAdd(i, s.pick); if (AF()) { mirror(i, s.pick); AF().u = now(); } S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
   } else if (sk) {
-    const i = +sk.dataset.q; st(i).seen = true; S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
+    const i = +sk.dataset.q; st(i).seen = true; if (AF()) AF().u = now(); S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
   }
 });
 document.querySelector(".panel").addEventListener("click", e=>{
   const c = e.target.closest(".chip");
   if (c && c.dataset.g === "pp") { const first = page*PAGE; PAGE = +c.dataset.v; try { localStorage.setItem(KEY + "-pp", String(PAGE)); } catch(e) {} page = Math.floor(first/PAGE); renderList(false); return; }
+  if (c && c.dataset.g === "sub" && c.dataset.v !== "all") { const v = c.dataset.v, a = F.sub === "all" ? [] : F.sub.slice(), k = a.indexOf(v); if (k < 0) a.push(v); else a.splice(k, 1); F.sub = a.length ? a : "all"; if (F.ord === "rand") F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
   if (c) { F[c.dataset.g] = c.dataset.v; if (c.dataset.g === "area") F.sub = "all"; if (F.ord === "rand" && c.dataset.g !== "ord" || c.dataset.g === "ord" && c.dataset.v === "rand") F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
   if (e.target.closest("#tr-x")) { F.tr = null; saveF(); page = 0; renderList(true); return; }
   if (e.target.closest("#reshuf")) { F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
@@ -718,7 +787,7 @@ function openPerf(){
   const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Desempenho por área"); o.innerHTML = h;
   o.addEventListener("click", e=>{ if (e.target.closest("#perf-x")) { o.remove(); document.body.classList.remove("noscroll"); return; }
     const r = e.target.closest(".perf-row[data-a]"); if (!r) return;
-    F.area = r.dataset.a; F.sub = r.dataset.s; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; o.remove(); document.body.classList.remove("noscroll"); renderList(true); });
+    leaveSess(); F.area = r.dataset.a; F.sub = [r.dataset.s]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; o.remove(); document.body.classList.remove("noscroll"); renderList(true); });
   document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
 }
 document.getElementById("perf-btn").addEventListener("click", openPerf);
@@ -816,7 +885,7 @@ function openHist(){
     const ids = b.dataset.k === "all" ? allBad : att[+b.dataset.k].bad, nome = b.dataset.k === "all" ? "pontos de atenção" : ptName(att[+b.dataset.k].p);
     if (armedT !== b) { armedT = b; const t0 = b.textContent; b.textContent = `Toque de novo: libera ${ids.length} para refazer`; setTimeout(()=>{ if (armedT === b) { armedT = null; b.textContent = t0; } }, 4000); return; }
     ids.forEach(k=>{ const r = S[k]; if (!r) return; delete r.pick; delete r.sel; delete r.seen; delete r.x; if (!Object.keys(r).length) delete S[k]; });
-    F = Object.assign(F, F0(), {tr: {n: nome, ids: ids.slice()}});
+    leaveSess(); F = Object.assign(F, F0(), {tr: {n: nome, ids: ids.slice()}});
     save(); saveF(); page = 0; close(); renderList(true);
   });
   document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
@@ -901,7 +970,7 @@ let armed = false;
 document.getElementById("btn-reset").addEventListener("click", ()=>{
   const m = document.getElementById("reset-confirm");
   if (!armed) { armed = true; m.hidden = false; setTimeout(()=>{ armed=false; m.hidden=true; }, 4000); return; }
-  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (S[k] && S[k].m) keep[k] = {m:1}; }); if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
+  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (S[k] && S[k].m) keep[k] = {m:1}; }); if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; if (S._f) keep._f = S._f; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
 });
 
 let armedF = false;
@@ -913,6 +982,203 @@ document.getElementById("btn-reset-f").addEventListener("click", ()=>{
   ids.forEach(i=>{ if (S._last === id(i)) delete S._last; if (S[id(i)] && S[id(i)].m) S[id(i)] = {m:1}; else delete S[id(i)]; });
   save(); page = 0; renderList(true);
 });
+
+/* ---------- Filtros (questões de vários pontos, divididas por igual) e modo simulado ---------- */
+const now = () => Math.floor(Date.now()/1000);
+const FL = () => S._f || (S._f = {});
+const QP = Q.map(q=>[...new Set((q.g||[]).map(t=>{ const m = /Ponto (\d+)/.exec(t); return m ? +m[1] : null; }).filter(x=>x!=null))]);
+const PTI = {};   /* ponto → {me, nome} */
+Q.forEach(q=>(q.g||[]).forEach(t=>{ const m = /^(ME\d) › Ponto (\d+) · (.+)$/.exec(t); if (m && !PTI[+m[2]]) PTI[+m[2]] = {me: m[1], nome: m[3]}; }));
+const ptShort = p => { const n = ((PTI[p]||{}).nome || "").replace(/^Anestesia (para|em|e|no|na|nos|nas) /i, ""); return n.charAt(0).toUpperCase() + n.slice(1); };
+function mirror(i, pick){ const g = S[id(i)] || (S[id(i)] = {}); g.pick = pick; delete g.sel; delete g.seen; delete g.x; }
+const shuffle = a => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random()*(k+1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+const fmtT = s => { s = Math.max(0, Math.round(s||0)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(x).padStart(2,"0"); };
+
+/* cronômetro do simulado: conta só com o filtro aberto e a tela visível; f.el = segundos já gastos */
+let RUN = null;
+function clockStart(){ if (simOn() && RUN == null && document.visibilityState !== "hidden") RUN = Date.now(); }
+function clockFlush(){ const f = AF(); if (RUN != null && f) { f.el = (f.el||0) + (Date.now()-RUN)/1000; RUN = Date.now(); } }
+function clockStop(){ clockFlush(); RUN = null; }
+const elapsed = f => (f.el||0) + (RUN != null && AF() === f ? (Date.now()-RUN)/1000 : 0);
+function tickSave(){ const f = AF(); if (f) { clockFlush(); f.u = now(); } save(); }
+setInterval(()=>{ const c = document.getElementById("sb-clock"), f = AF(); if (c && f && simOn()) c.textContent = fmtT(elapsed(f)); }, 1000);
+document.addEventListener("visibilitychange", ()=>{ if (!simOn()) return; if (document.visibilityState === "hidden") { clockStop(); AF().u = now(); save(); } else clockStart(); });
+window.addEventListener("pagehide", ()=>{ if (simOn() && RUN != null) { clockStop(); AF().u = now(); save(); } });
+
+function openSess(fid){
+  leaveSess(); ACT = fid; try { localStorage.setItem(KEY + "-act", fid); } catch(e) {}
+  SBAD = false; clockStart(); page = 0; renderList(true);
+}
+function leaveSess(){
+  if (!ACT) return;
+  if (simOn()) { clockStop(); AF().u = now(); save(); }
+  RUN = null; ACT = null; SBAD = false; try { localStorage.removeItem(KEY + "-act"); } catch(e) {}
+}
+const fIdx = f => f.ids.map(k=>IDX[k]).filter(i=>i!=null);
+function renderSess(){
+  const f = AF(), b = document.getElementById("sbar");
+  document.body.classList.toggle("sess", !!f);
+  const lg = document.getElementById("legend");
+  if (lg) lg.textContent = simOn() ? "Azul: respondida · ★: marcada" : "Verde: acerto · vermelho: erro · tracejado: gabarito visto · ★: marcada";
+  if (!f) { b.hidden = true; b.innerHTML = ""; return; }
+  const ids = fIdx(f), n = ids.length, na = ids.filter(answered).length, ok = ids.filter(i=>answered(i) && rec(i).pick === Q[i].a).length;
+  let sub, act;
+  if (simOn()) { sub = `Simulado · ${na}/${n}`; act = `<span class="clock" id="sb-clock">${fmtT(elapsed(f))}</span><button class="btn primary" id="sb-fim" type="button">Finalizar</button>`; }
+  else { sub = f.sim ? `Simulado · ${ok}/${n} certas · ${fmtT(f.el)}` : `${na}/${n} respondidas · ${ok} certas`; act = `<button class="btn" id="sb-an" type="button">Análise</button>`; }
+  const hasBad = !simOn() && ids.some(i=>{ const s = status(i); return s === "bad" || s === "seen" || (fimOn() && s === "open"); });
+  b.hidden = false;
+  b.innerHTML = `<div class="sb-t"><b>${escH(f.n)}</b><span>${sub}</span></div>${act}<button class="btn ghost" id="sb-x" type="button">Sair</button>`
+    + (hasBad || SBAD ? `<div class="seg"><button class="chip" type="button" data-sb="all" aria-pressed="${!SBAD}">Todas</button><button class="chip" type="button" data-sb="bad" aria-pressed="${SBAD}">Erradas</button></div>` : "");
+}
+document.getElementById("sbar").addEventListener("click", e=>{
+  const f = AF(); if (!f) return;
+  if (e.target.closest("#sb-x")) { leaveSess(); page = 0; renderList(true); return; }
+  if (e.target.closest("#sb-an")) { openAnalise(); return; }
+  const sg = e.target.closest("[data-sb]"); if (sg) { SBAD = sg.dataset.sb === "bad"; page = 0; renderList(true); return; }
+  const fb = e.target.closest("#sb-fim"); if (!fb) return;
+  if (!fb.dataset.armed) {
+    const ids = fIdx(f), nb = ids.length - ids.filter(answered).length;
+    fb.dataset.armed = "1"; fb.textContent = nb ? `Finalizar com ${nb} em branco?` : "Confirmar";
+    setTimeout(()=>{ if (fb.isConnected) { delete fb.dataset.armed; fb.textContent = "Finalizar"; } }, 4000); return; }
+  finishSim();
+});
+function finishSim(){
+  const f = AF(); if (!f || !simOn()) return;
+  clockStop(); const t = now();
+  f.ids.forEach(k=>{ const i = IDX[k], r = (f.r||{})[k]; if (i == null || !r || r.pick == null) return;
+    const a = H()[k] || (H()[k] = []); a.push([t, r.pick, r.pick === Q[i].a ? 1 : 0]); mirror(i, r.pick); });
+  f.fim = t; f.u = t; save(); page = 0; renderList(true); openAnalise();
+}
+
+/* análise de um filtro */
+function fRes(f){
+  return f.ids.map((k,j)=>{ const i = IDX[k]; if (i == null) return null; const r = (f.r||{})[k] || {};
+    return {i, p: (f.pt && f.pt[j]) || QP[i][0], d: Q[i].d, v: r.pick == null ? 0 : r.pick === Q[i].a ? 1 : -1}; }).filter(Boolean);
+}
+function openAnalise(){
+  const f = AF(); if (!f) return;
+  const R = fRes(f), n = R.length, ok = R.filter(x=>x.v===1).length, bad = R.filter(x=>x.v===-1).length, nb = n - ok - bad;
+  const fim = !!f.sim, big = fim ? pc(ok, n) : pc(ok, ok + bad);
+  const bar = (r, k) => { if (!r) return `<div class="perf-bar"></div><div class="perf-pct">—</div>`; const p = Math.round(100*k/r);
+    return `<div class="perf-bar ${p<50?"low":p<70?"mid":""}"><i style="width:${p}%"></i></div><div class="perf-pct">${p}% (${k}/${r})</div>`; };
+  const grp = (key, lab) => { const g = {}; R.forEach(x=>{ const G = g[x[key]] || (g[x[key]] = {n:0, r:0, ok:0}); G.n++; if (x.v) G.r++; if (x.v===1) G.ok++; });
+    return Object.keys(g).sort((a,b)=>a-b).map(k=>{ const G = g[k], den = fim ? G.n : G.r;
+      return `<div class="perf-row" style="cursor:default"><span class="nm">${lab(k)}</span><span class="ct">${G.ok}/${G.n}</span><span>${bar(den, G.ok)}</span></div>`; }).join(""); };
+  const tiles = [[ok, "certas"], [bad, "erradas"], [nb, fim ? "em branco" : "não respondidas"]];
+  if (fim) tiles.push([fmtT(f.el), n ? fmtT((f.el||0)/n) + " por questão" : "tempo"]); else tiles.push([n, "questões"]);
+  let h = `<div class="in"><div class="perf-h"><h2>${escH(f.n)}</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>
+    <div class="an-big">${big == null ? "—" : big + "%"}</div>
+    <div class="hist-tiles">${tiles.map(t=>`<div><b>${t[0]}</b><span>${t[1]}</span></div>`).join("")}</div>
+    <h3 class="hist-h">Por ponto</h3><div class="perf-me">${grp("p", p=>escH("Ponto " + p + " · " + ptShort(+p)))}</div>
+    <h3 class="hist-h">Por dificuldade</h3><div class="perf-me">${grp("d", d=>LV[d])}</div>
+    <div class="an-act">${bad + (fim ? nb : 0) ? `<button class="btn primary" type="button" data-an="bad">Revisar erradas (${bad + (fim ? nb : 0)})</button>` : ""}<button class="btn" type="button" data-an="all">Ver questões</button></div></div>`;
+  const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Análise"); o.innerHTML = h;
+  const close = () => { o.remove(); document.body.classList.remove("noscroll"); };
+  o.addEventListener("click", e=>{
+    if (e.target.closest("#perf-x")) { close(); return; }
+    const a = e.target.closest("[data-an]"); if (!a) return;
+    SBAD = a.dataset.an === "bad"; page = 0; close(); renderList(true);
+  });
+  document.querySelectorAll(".perf").forEach(x=>x.remove());
+  document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
+}
+
+/* montagem: divide por igual entre os pontos e, em cada ponto, entre fácil/médio/difícil; inéditas primeiro
+   (nunca respondidas nem usadas em outro filtro); depois as usadas há mais tempo */
+function useMap(){
+  const m = {}, up = (k, t) => { m[k] = Math.max(m[k] || 0, t || 1); };
+  const h = S._h || {}; Object.keys(h).forEach(k=>{ const a = h[k]; if (a && a.length) up(k, a[a.length-1][0]); });
+  Object.keys(S).forEach(k=>{ const r = S[k]; if (k[0] !== "_" && r && (r.pick != null || r.seen)) up(k, 1); });
+  Object.values(S._f || {}).forEach(f=>{ if (f && !f.del && Array.isArray(f.ids)) f.ids.forEach(k=>up(k, f.t)); });
+  return m;
+}
+function candidates(pts){ const c = {}; pts.forEach(p=>c[p] = []); QP.forEach((ps,i)=>ps.forEach(p=>{ if (c[p]) c[p].push(i); })); return c; }
+function buildSet(pts, N){
+  const U = useMap(), key = i => U[Q[i].id] || 0, cand = candidates(pts), chosen = new Set(), out = [];
+  const pick = (list, n) => {
+    const res = []; if (n <= 0) return res;
+    const fresh = {1:[],2:[],3:[]}, old = {1:[],2:[],3:[]};
+    shuffle(list.filter(i=>!chosen.has(i))).forEach(i=>{ const d = [1,2,3].includes(+Q[i].d) ? +Q[i].d : 2; (key(i) ? old : fresh)[d].push(i); });
+    [1,2,3].forEach(d=>old[d].sort((a,b)=>key(a)-key(b)));
+    const rr = pool => { const lv = shuffle([1,2,3]); let moved = true; while (res.length < n && moved) { moved = false; for (const d of lv) if (res.length < n && pool[d].length) { res.push(pool[d].shift()); moved = true; } } };
+    rr(fresh); rr(old); return res;
+  };
+  const cap = {}, quota = {}; pts.forEach(p=>{ cap[p] = cand[p].length; quota[p] = 0; });
+  let left = N, sh = shuffle(pts.slice()), moved = true;
+  while (left > 0 && moved) { moved = false; for (const p of sh) if (left > 0 && quota[p] < cap[p]) { quota[p]++; left--; moved = true; } }
+  pts.slice().sort((a,b)=>cap[a]-cap[b]).forEach(p=>pick(cand[p], quota[p]).forEach(i=>{ chosen.add(i); out.push([i, p]); }));
+  if (out.length < N) {   /* questões que valem para mais de um ponto: completa com o que sobrou */
+    const cnt = {}; out.forEach(x=>cnt[x[1]] = (cnt[x[1]]||0) + 1);
+    const rest = [...new Set(pts.flatMap(p=>cand[p]))];
+    pick(rest, N - out.length).forEach(i=>{ const p = QP[i].filter(x=>pts.includes(x)).sort((a,b)=>(cnt[a]||0)-(cnt[b]||0))[0]; cnt[p] = (cnt[p]||0) + 1; chosen.add(i); out.push([i, p]); });
+  }
+  return shuffle(out);
+}
+function fName(pts){
+  const a = pts.slice().sort((x,y)=>x-y), base = a.length === 1 ? `Ponto ${a[0]} · ${ptShort(a[0])}` : "Pontos " + rangeTxt(a), sig = a.join(",");
+  const same = Object.values(S._f || {}).filter(f=>f && !f.del && Array.isArray(f.pts) && f.pts.slice().sort((x,y)=>x-y).join(",") === sig).length;
+  return same ? `${base} (${same + 1})` : base;
+}
+
+/* tela "Filtros": criar e listar */
+let NF = {me: "ME3", pts: [], n: 20, sim: false};
+try { NF = Object.assign(NF, JSON.parse(localStorage.getItem(KEY + "-nf") || "null") || {}); } catch(e) {}
+function openFiltros(){
+  document.querySelectorAll(".perf").forEach(x=>x.remove());
+  const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Filtros");
+  const MEs = [...new Set(Object.values(PTI).map(x=>x.me))].sort();
+  if (!MEs.includes(NF.me)) NF.me = MEs[MEs.length-1];
+  NF.pts = NF.pts.filter(p=>PTI[p]);
+  const nAll = {}; QP.forEach(ps=>ps.forEach(p=>nAll[p] = (nAll[p]||0) + 1));
+  const keepNF = () => { try { localStorage.setItem(KEY + "-nf", JSON.stringify(NF)); } catch(e) {} };
+  let armedDel = null;
+  const draw = () => {
+    const pts = Object.keys(PTI).map(Number).filter(p=>PTI[p].me === NF.me).sort((a,b)=>a-b);
+    const allOn = pts.length && pts.every(p=>NF.pts.includes(p));
+    const U = useMap(), uni = [...new Set(NF.pts.flatMap(p=>candidates([p])[p]))], fresh = uni.filter(i=>!U[Q[i].id]).length;
+    const nSel = me => NF.pts.filter(p=>PTI[p].me === me).length;
+    const L = Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && Array.isArray(f.ids)).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
+    let h = `<div class="in"><div class="perf-h"><h2>Filtros</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>
+      <form class="nf" id="nf">
+        <div class="frow seg">${MEs.map(me=>`<button class="chip" type="button" data-me="${me}" aria-pressed="${NF.me===me}">${me}${nSel(me) ? ` <span class="src">· ${nSel(me)}</span>` : ""}</button>`).join("")}</div>
+        <div class="frow"><button class="chip" type="button" data-all="1" aria-pressed="${!!allOn}">Todos</button>${pts.map(p=>`<button class="chip" type="button" data-p="${p}" aria-pressed="${NF.pts.includes(p)}"><span class="pk">${p}</span>${escH(ptShort(p))} <span class="src">${nAll[p]||0}</span></button>`).join("")}</div>
+        <div class="frow seg">${[10,20,50,100].map(v=>`<button class="chip" type="button" data-n="${v}" aria-pressed="${NF.n===v}">${v}</button>`).join("")}</div>
+        <label class="ck"><input type="checkbox" id="nf-sim" ${NF.sim ? "checked" : ""}> Modo simulado</label>
+        <div class="go"><button class="btn primary" type="submit" ${NF.pts.length ? "" : "disabled"}>Criar</button>${NF.pts.length ? `<span class="src">${uni.length} questões · ${fresh} inéditas</span>` : ""}</div>
+      </form>`;
+    h += L.map(([k,f])=>{
+      const ids = fIdx(f), n = ids.length, r = f.r || {}, na = ids.filter(i=>(r[Q[i].id]||{}).pick != null).length, ok = ids.filter(i=>(r[Q[i].id]||{}).pick === Q[i].a).length;
+      const d = new Date((f.t||0)*1000), dt = dm(d);
+      const info = f.sim && f.fim ? `${dt} · ${n} questões · ${pc(ok,n)}% · ${fmtT(f.el)}` : `${dt} · ${na}/${n} respondidas`;
+      return `<div class="fl-item"><div class="fi-t"><b>${escH(f.n)}</b><span>${info}</span>${f.sim && f.fim ? "" : `<div class="fi-p"><i style="width:${n ? Math.round(100*na/n) : 0}%"></i></div>`}</div>${f.sim ? `<span class="badge">Simulado</span>` : ""}<button class="btn" type="button" data-open="${k}">Abrir</button><button class="del" type="button" data-del="${k}" aria-label="Excluir filtro">✕</button></div>`;
+    }).join("");
+    o.innerHTML = h + `</div>`;
+  };
+  const close = () => { o.remove(); document.body.classList.remove("noscroll"); };
+  o.addEventListener("click", e=>{
+    if (e.target.closest("#perf-x")) { close(); return; }
+    const me = e.target.closest("[data-me]"); if (me) { NF.me = me.dataset.me; keepNF(); draw(); return; }
+    const al = e.target.closest("[data-all]"); if (al) { const pts = Object.keys(PTI).map(Number).filter(p=>PTI[p].me === NF.me); const on = pts.every(p=>NF.pts.includes(p)); NF.pts = on ? NF.pts.filter(p=>!pts.includes(p)) : [...new Set(NF.pts.concat(pts))]; keepNF(); draw(); return; }
+    const pp = e.target.closest("[data-p]"); if (pp) { const p = +pp.dataset.p; NF.pts = NF.pts.includes(p) ? NF.pts.filter(x=>x!==p) : NF.pts.concat(p); keepNF(); draw(); return; }
+    const nn = e.target.closest("[data-n]"); if (nn) { NF.n = +nn.dataset.n; keepNF(); draw(); return; }
+    const op = e.target.closest("[data-open]"); if (op) { close(); if (op.dataset.open !== ACT) openSess(op.dataset.open); else { page = 0; renderList(true); } return; }
+    const dl = e.target.closest("[data-del]"); if (dl) {
+      if (armedDel !== dl.dataset.del) { armedDel = dl.dataset.del; draw(); const b = o.querySelector(`[data-del="${armedDel}"]`); if (b) { b.classList.add("armed"); b.textContent = "Excluir?"; } setTimeout(()=>{ if (armedDel === dl.dataset.del) { armedDel = null; if (o.isConnected) draw(); } }, 4000); return; }
+      armedDel = null; const k = dl.dataset.del; if (k === ACT) { leaveSess(); renderList(false); }
+      FL()[k] = {del: 1, u: now()}; save(); draw(); return; }
+  });
+  o.addEventListener("change", e=>{ if (e.target.id === "nf-sim") { NF.sim = e.target.checked; keepNF(); } });
+  o.addEventListener("submit", e=>{
+    e.preventDefault(); if (!NF.pts.length) return;
+    const pts = NF.pts.slice().sort((a,b)=>a-b), set = buildSet(pts, NF.n); if (!set.length) return;
+    const t = now(), k = "f" + t.toString(36) + Math.random().toString(36).slice(2, 5);
+    FL()[k] = {n: fName(pts), t, pts, ids: set.map(x=>Q[x[0]].id), pt: set.map(x=>x[1]), sim: NF.sim ? 1 : 0, r: {}, el: 0, fim: 0, u: t};
+    save(); close(); openSess(k);
+  });
+  draw(); document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
+}
+document.getElementById("fl-btn").addEventListener("click", openFiltros);
+(function(){ const d = document.getElementById("rz"), b = document.getElementById("rz-btn"); b.addEventListener("click", ()=>{ d.open = !d.open; }); d.addEventListener("toggle", ()=>b.setAttribute("aria-expanded", String(d.open))); })();
 
 /* ---------- Tema claro/escuro ---------- */
 const THEME_KEY = "banco-tema";
@@ -1171,6 +1437,8 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
 
 (function start(){
   if (hSeed()) save();
+  if (ACT && !AF()) { ACT = null; try { localStorage.removeItem(KEY + "-act"); } catch(e) {} }
+  clockStart();
   const any = Q.some((q,i)=>done(i));
   try { history.scrollRestoration = "manual"; } catch(e) {}
   if (any) { const last = S._last != null && IDX[S._last] != null ? IDX[S._last] : -1; const n = nextOpen(last);
@@ -1326,6 +1594,10 @@ function merge(local, remote){
         o[q] = [...m.values()].sort((x, y) => x[0] - y[0]); }));
       out._h = o; return; }
     if (k === "_hs") { out._hs = 1; return; }
+    if (k === "_f") {   /* filtros criados: junta os dois lados; em cada filtro vale a versão mudada por último (u) */
+      const o = Object.assign({}, (remote||{})._f || {});
+      Object.entries(local._f || {}).forEach(([id, v]) => { if (!o[id] || (v && +v.u > +o[id].u)) o[id] = v; });
+      out._f = o; return; }
     if (k === "_rz") { const o = Object.assign({}, (remote||{})._rz || {}); Object.entries(local._rz || {}).forEach(([f, v]) => { if (!o[f] || (v && +v.t > +o[f].t)) o[f] = v; }); out._rz = o; return; }
     const L = local[k], R = out[k];
     if (!R) out[k] = L;
