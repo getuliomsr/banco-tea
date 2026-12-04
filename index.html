@@ -243,6 +243,9 @@ figure.qimg figcaption{font-size:12.5px;color:var(--muted)}
 @media (max-width:520px){.perf-row{grid-template-columns:1fr 64px 84px;gap:8px;padding:9px 10px;font-size:13.5px}}
 .rep-q{margin-left:auto;font:inherit;font-family:var(--f-ui);font-size:12.5px;background:none;border:0;padding:2px 0;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .rep-q:hover{color:var(--accent)}
+.raso{display:block;margin:8px 0 0 auto;font:inherit;font-family:var(--f-ui);font-size:12px;background:none;border:0;padding:2px 0;color:var(--muted);cursor:pointer;opacity:.8}
+.raso:hover{color:var(--accent);opacity:1}
+.raso[aria-pressed="true"]{color:var(--mid);opacity:1}
 .rep-q .rep-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mid);margin-right:5px;vertical-align:1px}
 .rep-form{background:var(--accent-soft);border:1px solid var(--line);border-radius:6px;padding:12px;margin:0 0 14px;display:flex;flex-direction:column;gap:8px;font-family:var(--f-ui);font-size:14px}
 .rep-form[hidden]{display:none}
@@ -562,7 +565,7 @@ function renderFilters(){
 
 function qHTML(i){
   const q = Q[i], n = String(POS[i]!=null?POS[i]+1:i+1);
-  let h = `<div class="q-head"><span class="q-num" title="Código ${q.id}">Questão ${n}</span><span class="lvl d${q.d}" id="lv${i}" hidden>${LV[q.d]}</span><button class="star" id="mk${i}" data-q="${i}" type="button" aria-pressed="${marked(i)}" title="Marcar para revisar depois"><span class="si" aria-hidden="true">${marked(i)?"★":"☆"}</span><span class="sl">${marked(i)?"Marcada":"Revisar"}</span></button><button class="rep-q" id="rq${i}" data-q="${i}" type="button" title="Reportar um erro nesta questão">${repOpenFor(q.id)?'<span class="rep-dot" title="Há reporte aberto"></span>':""}Reportar erro</button></div>`;
+  let h = `<div class="q-head"><span class="q-num" title="Código ${q.id}">Questão ${n}</span><span class="lvl d${q.d}" id="lv${i}" hidden>${LV[q.d]}</span><span class="src" id="sr${i}" hidden>${q.src}</span><button class="star" id="mk${i}" data-q="${i}" type="button" aria-pressed="${marked(i)}" title="Marcar para revisar depois"><span class="si" aria-hidden="true">${marked(i)?"★":"☆"}</span><span class="sl">${marked(i)?"Marcada":"Revisar"}</span></button><button class="rep-q" id="rq${i}" data-q="${i}" type="button" title="Reportar um erro nesta questão">${repOpenFor(q.id)?'<span class="rep-dot" title="Há reporte aberto"></span>':""}Reportar erro</button></div>`;
   h += `<form class="rep-form" id="rf${i}" data-q="${i}" hidden><div class="rep-t">Reportar erro na questão ${n}</div>
     <select name="tipo" aria-label="Tipo de problema"><option>Enunciado ou alternativas</option><option>Gabarito</option><option>Comentário ou explicação</option><option>Resumo ou link do resumo</option><option>Imagem</option><option>Tags ou fonte</option><option>Outro</option></select>
     <textarea name="texto" required placeholder="O que está errado ou confuso? (ex.: o enunciado cita uma tabela do livro que não aparece aqui)"></textarea>
@@ -580,7 +583,7 @@ function paint(i){
   const sec = document.getElementById("q"+i); if (!sec) return;
   const q = Q[i], s = rec(i), d = done(i), strikes = s.x || [], sim = simOn();
   document.getElementById("lv"+i).hidden = !d;
-  document.getElementById("tg"+i).hidden = !d;
+  document.getElementById("sr"+i).hidden = !d; document.getElementById("tg"+i).hidden = !d;
   q.o.forEach((o,k)=>{
     const b = document.getElementById(`o${i}-${k}`), x = document.getElementById(`x${i}-${k}`);
     b.className = "opt"; b.disabled = d; x.disabled = d;
@@ -620,7 +623,7 @@ function fbHTML(i){
     const lab = q.neg ? (good ? "Gabarito." : "Afirmativa verdadeira.") : (good ? "Correta." : "Incorreta.");
     return `<div class="cm ${good?"is-ok":"is-bad"}"><span class="letter">${L[k]}</span><p><span class="st">${lab}</span> ${o[1].replace(/^(Correta|Incorreta)\.\s*/,"")}</p></div>`;
   }).join("");
-  h += (q.k?`<div class="key"><b>Conceito-chave.</b> ${q.k}</div>`:"") + `<p class="ref">Referência: ${q.rb||"Miller's Anesthesia, 10ª ed."} — ${q.r}</p>`;
+  h += (q.k?`<div class="key"><b>Conceito-chave.</b> ${q.k}</div>`:"") + `<p class="ref">Referência: ${q.rb||"Miller's Anesthesia, 10ª ed."} — ${q.r}</p>` + `<button class="raso" type="button" data-q="${i}" aria-pressed="${!!rasoOf(q.id)}">${rasoOf(q.id) ? "✓ Revisão do comentário pedida" : "Comentário raso? Pedir revisão"}</button>`;
   if (q.rs && q.rs.length) h += `<div class="rs-box"><span class="rs-lab">Revisar no resumo:</span> ${q.rs.map(r=>`<button class="rs-open" data-f="${r[0]}" data-s="${r[1]}">${r[2]}</button>`).join(" · ")}</div>`;
   h += fimOn() ? `</div>` : `<div class="nextbar"><button class="btn primary next-open" data-q="${i}">Próxima não respondida →</button></div></div>`;
   return h;
@@ -730,6 +733,15 @@ function openLB(src){
 }
 
 document.getElementById("list").addEventListener("click", e=>{
+  const ra = e.target.closest(".raso");
+  if (ra) { const i = +ra.dataset.q, q = Q[i], cur = rasoOf(q.id); ra.disabled = true;
+    (async ()=>{
+      try {
+        if (cur) { await REP.update(cur.id, {status: "resolvido", resolvido_em: new Date().toISOString(), resposta: "Pedido retirado pelo usuário."}); cur.status = "resolvido"; }
+        else { const r = await REP.add({qid: q.id, num: i+1, tipo: RASO, texto: "Aprofundar o comentário.", trecho: plain(q.s).slice(0,160)}); if (r && r.pend) REPS.unshift({qid: q.id, tipo: RASO, status: "aberto", pend: 1}); }
+      } catch(err) {}
+      ra.disabled = false; await loadReps(); })();
+    return; }
   const rq = e.target.closest(".rep-q");
   if (rq) { const f = document.getElementById("rf"+rq.dataset.q); f.hidden = !f.hidden; if (!f.hidden) { f.querySelector(".rep-msg").textContent = ""; f.querySelector("textarea").focus(); } return; }
   const sm = e.target.closest(".star");
@@ -915,10 +927,14 @@ const REP = window.REPORTES || (function(){
     async update(id, patch){ put(all().map(r=>r.id===id ? Object.assign(r, patch) : r)); } };
 })();
 let REPS = [];
-function repOpenFor(qid){ return REPS.some(r=>r.qid===qid && r.status!=="resolvido"); }
-function paintRepBtn(){ const b = document.getElementById("rep-btn"); if (!b) return; const n = REPS.filter(r=>r.status!=="resolvido").length; b.innerHTML = "Reportes" + (n ? `<span class="rep-n">${n}</span>` : ""); }
+const RASO = "Comentário raso";
+const isRaso = r => r.tipo === RASO;
+const rasoOf = qid => REPS.find(r=>r.qid===qid && isRaso(r) && r.status!=="resolvido");
+function repOpenFor(qid){ return REPS.some(r=>r.qid===qid && r.status!=="resolvido" && !isRaso(r)); }
+function paintRaso(){ document.querySelectorAll(".raso").forEach(b=>{ const on = !!rasoOf(Q[+b.dataset.q].id); b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "✓ Revisão do comentário pedida" : "Comentário raso? Pedir revisão"; }); }
+function paintRepBtn(){ const b = document.getElementById("rep-btn"); if (!b) return; const n = REPS.filter(r=>r.status!=="resolvido" && !isRaso(r)).length; b.innerHTML = "Reportes" + (n ? `<span class="rep-n">${n}</span>` : ""); }
 async function loadReps(){ try { REPS = (await REP.list()) || []; } catch(e) { REPS = []; } paintRepBtn();
-  document.querySelectorAll(".rep-q").forEach(b=>{ const q = Q[+b.dataset.q]; const has = repOpenFor(q.id); const dot = b.querySelector(".rep-dot"); if (has && !dot) b.insertAdjacentHTML("afterbegin",'<span class="rep-dot" title="Há reporte aberto"></span>'); if (!has && dot) dot.remove(); }); }
+  document.querySelectorAll(".rep-q").forEach(b=>{ const q = Q[+b.dataset.q]; const has = repOpenFor(q.id); const dot = b.querySelector(".rep-dot"); if (has && !dot) b.insertAdjacentHTML("afterbegin",'<span class="rep-dot" title="Há reporte aberto"></span>'); if (!has && dot) dot.remove(); }); paintRaso(); }
 const plain = h => { const d = document.createElement("div"); d.innerHTML = h; return (d.textContent || "").replace(/\s+/g," ").trim(); };
 const escH = t => String(t==null?"":t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 document.getElementById("list").addEventListener("submit", async e=>{
@@ -938,11 +954,11 @@ function openReps(){
   const old = document.querySelector(".perf"); if (old) old.remove();
   const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Reportes de erro");
   const draw = ()=>{
-    const list = REPS.filter(r=>repTab==="todos" || (repTab==="resolvido" ? r.status==="resolvido" : r.status!=="resolvido"));
-    const nA = REPS.filter(r=>r.status!=="resolvido").length, nR = REPS.length - nA;
+    const list = REPS.filter(r=>repTab==="todos" || (repTab==="resolvido" ? r.status==="resolvido" : repTab==="raso" ? r.status!=="resolvido" && isRaso(r) : r.status!=="resolvido" && !isRaso(r)));
+    const nA = REPS.filter(r=>r.status!=="resolvido" && !isRaso(r)).length, nS = REPS.filter(r=>r.status!=="resolvido" && isRaso(r)).length, nR = REPS.filter(r=>r.status==="resolvido").length;
     let h = `<div class="in"><div class="perf-h"><h2>Reportes de erro</h2><button class="btn" id="perf-x">Fechar ✕</button></div>
       <p class="perf-note">Erros apontados ${REP.local ? "neste navegador" : "pelos usuários"} nas questões e nos resumos. Use “Ir para a questão” para conferir e “Marcar como resolvido” depois de corrigir. “Copiar abertos” gera um texto para colar numa conversa com o Claude.</p>
-      <div class="rep-tabs"><button class="chip" data-t="aberto" aria-pressed="${repTab==="aberto"}">Abertos <span class="src">${nA}</span></button><button class="chip" data-t="resolvido" aria-pressed="${repTab==="resolvido"}">Resolvidos <span class="src">${nR}</span></button><button class="chip" data-t="todos" aria-pressed="${repTab==="todos"}">Todos</button><button class="btn" id="rep-copy" type="button" style="margin-left:auto">Copiar abertos</button><span class="hint" id="rep-cm"></span></div>`;
+      <div class="rep-tabs"><button class="chip" data-t="aberto" aria-pressed="${repTab==="aberto"}">Abertos <span class="src">${nA}</span></button><button class="chip" data-t="raso" aria-pressed="${repTab==="raso"}">Comentários rasos <span class="src">${nS}</span></button><button class="chip" data-t="resolvido" aria-pressed="${repTab==="resolvido"}">Resolvidos <span class="src">${nR}</span></button><button class="chip" data-t="todos" aria-pressed="${repTab==="todos"}">Todos</button><button class="btn" id="rep-copy" type="button" style="margin-left:auto">Copiar abertos</button><span class="hint" id="rep-cm"></span></div>`;
     if (!list.length) h += `<div class="empty">Nenhum reporte aqui.</div>`;
     list.forEach(r=>{ const qi = IDX[r.qid]; const dt = r.criado ? new Date(r.criado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}) : "";
       h += `<div class="rep-item${r.status==="resolvido"?" done":""}"><div class="rep-meta"><b>${r.qid==="rz"?"Resumo":"Código "+escH(r.qid)}</b> · ${escH(r.tipo)} · ${escH(r.autor||"")} · ${dt}${r.pend?" · envio pendente":""}${r.status==="resolvido"?" · resolvido":""}</div>
