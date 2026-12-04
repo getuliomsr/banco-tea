@@ -75,7 +75,6 @@ header.top{padding-block:22px 4px}
 .nav::-webkit-scrollbar{display:none}
 .nav button{flex:none;font:500 13.5px/1 var(--f-ui);padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
 .nav button:hover{border-color:var(--accent)}
-.nav button.pri{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .nav button[aria-expanded="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #rz>summary{display:none}
@@ -331,6 +330,19 @@ body.noscroll{overflow:hidden}
 .sbar .seg .chip{padding:6px 10px;font-size:12.5px}
 body.sess .stats,body.sess #cont,body.sess #filt,body.sess #trbar,body.sess .resets{display:none}
 body.sess .panel{margin-top:12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:16px 0 0;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.tabs button{font:600 14.5px/1 var(--f-ui);padding:10px 8px;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--surface)}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs .dot{width:7px;height:7px;border-radius:50%;background:var(--mid)}
+#fview{margin-top:14px}
+body.tabf .panel,body.tabf .pager,body.tabf #list,body.tabf .resets{display:none}
+.nf-nome{font:400 15px var(--f-ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 11px;width:100%}
+.nf-nome:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.fl-item .fi-n{display:flex;align-items:center;gap:4px;min-width:0}
+.fl-item .fi-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-item .ren{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px;flex:none}
+.fl-item .ren:hover{color:var(--accent)}
 .cell.ans{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .badge{font:500 11px/1 var(--f-ui);letter-spacing:.03em;padding:4px 7px;border-radius:3px;border:1px solid var(--accent);color:var(--accent);white-space:nowrap}
 .nf{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:12px;margin:0 0 16px}
@@ -362,12 +374,14 @@ body.sess .panel{margin-top:12px}
     <div class="hrow"><h1>Banco de Questões <span class="eyebrow">TEA · TSA</span></h1><button class="tbtn" id="theme-btn" type="button" aria-label="Alternar modo claro/escuro" title="Modo claro/escuro"></button></div>
     <div class="acct" id="acct"></div>
     <nav class="nav" aria-label="Seções">
-      <button type="button" class="pri" id="fl-btn">Filtros</button><button type="button" id="rz-btn" aria-expanded="false" aria-controls="rz">Resumos</button><button type="button" id="perf-btn">Desempenho</button><button type="button" id="hist-btn">Histórico</button><button type="button" id="rep-btn">Reportes</button>
+      <button type="button" id="rz-btn" aria-expanded="false" aria-controls="rz">Resumos</button><button type="button" id="perf-btn">Desempenho</button><button type="button" id="hist-btn">Histórico</button><button type="button" id="rep-btn">Reportes</button>
     </nav>
     <details class="rz" id="rz"><summary>Resumos <span class="src" id="rz-n"></span></summary><div class="rzs"><input id="rzq" type="search" placeholder="Buscar em todos os resumos (ex.: Aldrete, cloroprocaína)" autocomplete="off" spellcheck="false" aria-label="Buscar em todos os resumos"><div class="rzs-n" id="rzs-n" hidden></div><div class="rzs-res" id="rzs-res"></div></div><div class="rz-grid" id="rz-links"></div></details>
   </header>
 
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="q">Questões</button><button type="button" role="tab" data-tab="f">Filtros</button></div>
   <div class="sbar" id="sbar" hidden></div>
+  <section id="fview" hidden></section>
   <section class="panel" aria-label="Progresso e filtros">
     <div class="stats" id="stats" aria-live="polite">
       <span>Respondidas <b id="s-done">0</b>/<b id="s-total">0</b></span>
@@ -395,7 +409,6 @@ body.sess .panel{margin-top:12px}
       <button class="chip" data-g="st" data-v="img" id="fs-img">Com imagem</button>
       <button class="chip" data-g="st" data-v="mk" id="fs-mk">★ Só marcadas</button>
     </div>
-    <div class="frow" role="group" aria-label="Origem" id="f-og"><span class="flabel">Origem</span></div>
     <div class="frow" role="group" aria-label="Ordem"><span class="flabel">Ordem</span>
       <button class="chip" data-g="ord" data-v="prog" id="fo-prog">Do programa</button>
       <button class="chip" data-g="ord" data-v="rand" id="fo-rand">Aleatória</button>
@@ -446,6 +459,7 @@ try { S = JSON.parse(localStorage.getItem(KEY) || "null") || null; } catch(e) { 
 if (!S) { S = {}; try { const o = JSON.parse(localStorage.getItem(OLD) || "null"); if (o) { Object.keys(o).forEach(k=>{ if (/^\d+$/.test(k)) S["p"+String(+k+1).padStart(3,"0")] = o[k]; }); } } catch(e) {} }
 try { const f = JSON.parse(localStorage.getItem(KEY + "-f") || "null"); if (f) F = Object.assign(F, f); } catch(e) {}
 if (F.sub !== "all" && !Array.isArray(F.sub)) F.sub = F.sub ? [F.sub] : "all";
+F.og = "all";   /* filtro por origem retirado (04/12) */
 try { const pp = +localStorage.getItem(KEY + "-pp"); if ([10,20,50,100].includes(pp)) PAGE = pp; } catch(e) {}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} SYNC.push(S); }
 function saveF(){ try { localStorage.setItem(KEY + "-f", JSON.stringify(F)); } catch(e) {} }
@@ -453,7 +467,8 @@ const id = i => Q[i].id;
 /* Filtros criados: S._f = {fid: {n, t, pts, ids, pt, sim, r: {pNNN: {sel, pick, seen, x}}, el, fim, u}} (vai junto com o progresso).
    Com um filtro aberto (ACT), as respostas ficam no próprio filtro; a resposta dada também vai para o diário e para o progresso geral. */
 let ACT = null; try { ACT = localStorage.getItem(KEY + "-act") || null; } catch(e) {}
-const AF = () => ACT && S._f && S._f[ACT] && !S._f[ACT].del && Array.isArray(S._f[ACT].ids) ? S._f[ACT] : null;
+let TAB = "q"; try { if (localStorage.getItem(KEY + "-tab") === "f") TAB = "f"; } catch(e) {}
+const AF = () => TAB === "f" && ACT && S._f && S._f[ACT] && !S._f[ACT].del && Array.isArray(S._f[ACT].ids) ? S._f[ACT] : null;
 const simOn = () => { const f = AF(); return !!(f && f.sim && !f.fim); };
 const fimOn = () => { const f = AF(); return !!(f && f.sim && f.fim); };
 const st = i => { const f = AF(); if (f) { const r = f.r || (f.r = {}); return r[id(i)] || (r[id(i)] = {}); } return S[id(i)] || (S[id(i)] = {}); };
@@ -538,14 +553,6 @@ function renderFilters(){
     fs.innerHTML = `<span class="flabel">Subtema</span><button class="chip" data-g="sub" data-v="all">Todos</button>` + Object.keys(subs).sort((a,b)=>a.localeCompare(b,"pt",{numeric:true})).map(t=>`<button class="chip" data-g="sub" data-v="${esc(t)}">${t.replace(/^Ponto /,"")} <span class="src">${subs[t]}</span></button>`).join("");
     if (F.sub !== "all") { const v = F.sub.filter(x=>subs[x]); if (v.length !== F.sub.length) { F.sub = v.length ? v : "all"; saveF(); } }
   }
-  const fo = document.getElementById("f-og");
-  const oc = {TEA:0, TSA:0, nova:0}, sc = {};
-  Q.forEach(q=>{ ogP(q).forEach(p=>oc[p]=(oc[p]||0)+1); const ss = [...new Set(ogS(q))]; ss.forEach(x=>sc[x]=(sc[x]||0)+1); if (!ogP(q).length && !ss.length) oc.nova++; });
-  const sims = Object.keys(sc).sort((a,b)=>a-b);
-  if (F.og !== "all" && !(F.og in oc && oc[F.og]) && !(F.og.startsWith("s") && sc[F.og.slice(1)])) { F.og = "all"; saveF(); }
-  fo.innerHTML = `<span class="flabel">Origem</span><button class="chip" data-g="og" data-v="all">Todas</button>` + ["TEA","TSA"].filter(k=>oc[k]).map(k=>`<button class="chip" data-g="og" data-v="${k}" title="Caiu na prova ${k} (questões de ponto)">${k} <span class="src">${oc[k]}</span></button>`).join("")
-    + sims.map(x=>`<button class="chip" data-g="og" data-v="s${x}" title="Está no simulado TSA ${x}">Simulado ${x} <span class="src">${sc[x]}</span></button>`).join("")
-    + (oc.nova ? `<button class="chip" data-g="og" data-v="nova" title="Questões feitas para o banco (não vieram de prova nem de simulado)">Questões novas <span class="src">${oc.nova}</span></button>` : "");
   document.getElementById("reshuf").hidden = F.ord !== "rand";
   document.querySelectorAll(".panel .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.g==="pp" ? String(PAGE)===c.dataset.v : c.dataset.g==="sub" && F.sub!=="all" ? F.sub.includes(c.dataset.v) : F[c.dataset.g]===c.dataset.v)));
   const STL = {open:"não respondidas", bad:"erradas", ok:"certas", img:"com imagem", mk:"só marcadas"};
@@ -555,7 +562,7 @@ function renderFilters(){
 
 function qHTML(i){
   const q = Q[i], n = String(POS[i]!=null?POS[i]+1:i+1);
-  let h = `<div class="q-head"><span class="q-num" title="Código ${q.id}">Questão ${n}</span><span class="lvl d${q.d}" id="lv${i}" hidden>${LV[q.d]}</span><span class="src" id="sr${i}" hidden>${q.src}</span><button class="star" id="mk${i}" data-q="${i}" type="button" aria-pressed="${marked(i)}" title="Marcar para revisar depois"><span class="si" aria-hidden="true">${marked(i)?"★":"☆"}</span><span class="sl">${marked(i)?"Marcada":"Revisar"}</span></button><button class="rep-q" id="rq${i}" data-q="${i}" type="button" title="Reportar um erro nesta questão">${repOpenFor(q.id)?'<span class="rep-dot" title="Há reporte aberto"></span>':""}Reportar erro</button></div>`;
+  let h = `<div class="q-head"><span class="q-num" title="Código ${q.id}">Questão ${n}</span><span class="lvl d${q.d}" id="lv${i}" hidden>${LV[q.d]}</span><button class="star" id="mk${i}" data-q="${i}" type="button" aria-pressed="${marked(i)}" title="Marcar para revisar depois"><span class="si" aria-hidden="true">${marked(i)?"★":"☆"}</span><span class="sl">${marked(i)?"Marcada":"Revisar"}</span></button><button class="rep-q" id="rq${i}" data-q="${i}" type="button" title="Reportar um erro nesta questão">${repOpenFor(q.id)?'<span class="rep-dot" title="Há reporte aberto"></span>':""}Reportar erro</button></div>`;
   h += `<form class="rep-form" id="rf${i}" data-q="${i}" hidden><div class="rep-t">Reportar erro na questão ${n}</div>
     <select name="tipo" aria-label="Tipo de problema"><option>Enunciado ou alternativas</option><option>Gabarito</option><option>Comentário ou explicação</option><option>Resumo ou link do resumo</option><option>Imagem</option><option>Tags ou fonte</option><option>Outro</option></select>
     <textarea name="texto" required placeholder="O que está errado ou confuso? (ex.: o enunciado cita uma tabela do livro que não aparece aqui)"></textarea>
@@ -573,7 +580,7 @@ function paint(i){
   const sec = document.getElementById("q"+i); if (!sec) return;
   const q = Q[i], s = rec(i), d = done(i), strikes = s.x || [], sim = simOn();
   document.getElementById("lv"+i).hidden = !d;
-  document.getElementById("sr"+i).hidden = !d; document.getElementById("tg"+i).hidden = !d;
+  document.getElementById("tg"+i).hidden = !d;
   q.o.forEach((o,k)=>{
     const b = document.getElementById(`o${i}-${k}`), x = document.getElementById(`x${i}-${k}`);
     b.className = "opt"; b.disabled = d; x.disabled = d;
@@ -620,6 +627,9 @@ function fbHTML(i){
 }
 
 function renderList(scrollTop){
+  paintTabs();
+  if (TAB === "f" && !AF()) { renderFView(); updateStats(); if (scrollTop) scrollTo(0, 0); return; }
+  document.getElementById("fview").hidden = true;
   renderFilters();
   const ids = filtered(), pages = Math.max(1, Math.ceil(ids.length / PAGE));
   POS = {}; ids.forEach((i,k)=>POS[i]=k);
@@ -643,7 +653,7 @@ function renderList(scrollTop){
 
 function goTo(i){
   const ids = filtered(); let pos = ids.indexOf(i);
-  if (pos < 0 && AF()) { leaveSess(); return goTo(i); }
+  if (pos < 0 && AF()) { setTab("q", true); return goTo(i); }
   if (pos < 0) { F = Object.assign(F, F0()); saveF(); return goTo(i); }
   page = Math.floor(pos/PAGE); renderList(false);
   const el = document.getElementById("q"+i); if (el) el.scrollIntoView({block:"start"});
@@ -730,7 +740,7 @@ document.getElementById("list").addEventListener("click", e=>{
         nx = e.target.closest(".next-open"), tg = e.target.closest(".qtag"), zi = e.target.closest(".zoomimg");
   if (zi) { openLB(zi.dataset.src); return; }
   const ro = e.target.closest(".rs-open"); if (ro) { openRS(ro.dataset.f, ro.dataset.s); return; }
-  if (tg) { const t = tg.dataset.t; leaveSess(); F.area = areaOf(t); F.sub = [subOf(t)]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
+  if (tg) { const t = tg.dataset.t; setTab("q", true); F.area = areaOf(t); F.sub = [subOf(t)]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
   if (nx) { const n = nextOpen(+nx.dataset.q); if (n != null) goTo(n); else nx.replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"Não há mais questões não respondidas neste filtro."})); return; }
   if (o && !o.disabled && simOn()) {
     const i = +o.dataset.q, k = +o.dataset.k, s = st(i);
@@ -787,7 +797,7 @@ function openPerf(){
   const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Desempenho por área"); o.innerHTML = h;
   o.addEventListener("click", e=>{ if (e.target.closest("#perf-x")) { o.remove(); document.body.classList.remove("noscroll"); return; }
     const r = e.target.closest(".perf-row[data-a]"); if (!r) return;
-    leaveSess(); F.area = r.dataset.a; F.sub = [r.dataset.s]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; o.remove(); document.body.classList.remove("noscroll"); renderList(true); });
+    setTab("q", true); F.area = r.dataset.a; F.sub = [r.dataset.s]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; o.remove(); document.body.classList.remove("noscroll"); renderList(true); });
   document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
 }
 document.getElementById("perf-btn").addEventListener("click", openPerf);
@@ -885,7 +895,7 @@ function openHist(){
     const ids = b.dataset.k === "all" ? allBad : att[+b.dataset.k].bad, nome = b.dataset.k === "all" ? "pontos de atenção" : ptName(att[+b.dataset.k].p);
     if (armedT !== b) { armedT = b; const t0 = b.textContent; b.textContent = `Toque de novo: libera ${ids.length} para refazer`; setTimeout(()=>{ if (armedT === b) { armedT = null; b.textContent = t0; } }, 4000); return; }
     ids.forEach(k=>{ const r = S[k]; if (!r) return; delete r.pick; delete r.sel; delete r.seen; delete r.x; if (!Object.keys(r).length) delete S[k]; });
-    leaveSess(); F = Object.assign(F, F0(), {tr: {n: nome, ids: ids.slice()}});
+    setTab("q", true); F = Object.assign(F, F0(), {tr: {n: nome, ids: ids.slice()}});
     save(); saveF(); page = 0; close(); renderList(true);
   });
   document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
@@ -1006,7 +1016,7 @@ document.addEventListener("visibilitychange", ()=>{ if (!simOn()) return; if (do
 window.addEventListener("pagehide", ()=>{ if (simOn() && RUN != null) { clockStop(); AF().u = now(); save(); } });
 
 function openSess(fid){
-  leaveSess(); ACT = fid; try { localStorage.setItem(KEY + "-act", fid); } catch(e) {}
+  leaveSess(); setTab("f", true); ACT = fid; try { localStorage.setItem(KEY + "-act", fid); } catch(e) {}
   SBAD = false; clockStart(); page = 0; renderList(true);
 }
 function leaveSess(){
@@ -1120,64 +1130,86 @@ function fName(pts){
   return same ? `${base} (${same + 1})` : base;
 }
 
-/* tela "Filtros": criar e listar */
-let NF = {me: "ME3", pts: [], n: 20, sim: false};
+/* aba "Filtros": criar, listar, renomear, excluir */
+let NF = {me: "ME3", pts: [], n: 20, sim: false}, NFNOME = "", armedDel = null;
 try { NF = Object.assign(NF, JSON.parse(localStorage.getItem(KEY + "-nf") || "null") || {}); } catch(e) {}
-function openFiltros(){
-  document.querySelectorAll(".perf").forEach(x=>x.remove());
-  const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Filtros");
-  const MEs = [...new Set(Object.values(PTI).map(x=>x.me))].sort();
+const keepNF = () => { try { localStorage.setItem(KEY + "-nf", JSON.stringify(NF)); } catch(e) {} };
+const MEs = [...new Set(Object.values(PTI).map(x=>x.me))].sort();
+const nAll = {}; QP.forEach(ps=>ps.forEach(p=>nAll[p] = (nAll[p]||0) + 1));
+const fList = () => Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && Array.isArray(f.ids)).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
+function renderFView(){
+  const o = document.getElementById("fview"); o.hidden = false;
   if (!MEs.includes(NF.me)) NF.me = MEs[MEs.length-1];
   NF.pts = NF.pts.filter(p=>PTI[p]);
-  const nAll = {}; QP.forEach(ps=>ps.forEach(p=>nAll[p] = (nAll[p]||0) + 1));
-  const keepNF = () => { try { localStorage.setItem(KEY + "-nf", JSON.stringify(NF)); } catch(e) {} };
-  let armedDel = null;
-  const draw = () => {
-    const pts = Object.keys(PTI).map(Number).filter(p=>PTI[p].me === NF.me).sort((a,b)=>a-b);
-    const allOn = pts.length && pts.every(p=>NF.pts.includes(p));
-    const U = useMap(), uni = [...new Set(NF.pts.flatMap(p=>candidates([p])[p]))], fresh = uni.filter(i=>!U[Q[i].id]).length;
-    const nSel = me => NF.pts.filter(p=>PTI[p].me === me).length;
-    const L = Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && Array.isArray(f.ids)).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
-    let h = `<div class="in"><div class="perf-h"><h2>Filtros</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>
-      <form class="nf" id="nf">
-        <div class="frow seg">${MEs.map(me=>`<button class="chip" type="button" data-me="${me}" aria-pressed="${NF.me===me}">${me}${nSel(me) ? ` <span class="src">· ${nSel(me)}</span>` : ""}</button>`).join("")}</div>
-        <div class="frow"><button class="chip" type="button" data-all="1" aria-pressed="${!!allOn}">Todos</button>${pts.map(p=>`<button class="chip" type="button" data-p="${p}" aria-pressed="${NF.pts.includes(p)}"><span class="pk">${p}</span>${escH(ptShort(p))} <span class="src">${nAll[p]||0}</span></button>`).join("")}</div>
-        <div class="frow seg">${[10,20,50,100].map(v=>`<button class="chip" type="button" data-n="${v}" aria-pressed="${NF.n===v}">${v}</button>`).join("")}</div>
-        <label class="ck"><input type="checkbox" id="nf-sim" ${NF.sim ? "checked" : ""}> Modo simulado</label>
-        <div class="go"><button class="btn primary" type="submit" ${NF.pts.length ? "" : "disabled"}>Criar</button>${NF.pts.length ? `<span class="src">${uni.length} questões · ${fresh} inéditas</span>` : ""}</div>
-      </form>`;
-    h += L.map(([k,f])=>{
-      const ids = fIdx(f), n = ids.length, r = f.r || {}, na = ids.filter(i=>(r[Q[i].id]||{}).pick != null).length, ok = ids.filter(i=>(r[Q[i].id]||{}).pick === Q[i].a).length;
-      const d = new Date((f.t||0)*1000), dt = dm(d);
-      const info = f.sim && f.fim ? `${dt} · ${n} questões · ${pc(ok,n)}% · ${fmtT(f.el)}` : `${dt} · ${na}/${n} respondidas`;
-      return `<div class="fl-item"><div class="fi-t"><b>${escH(f.n)}</b><span>${info}</span>${f.sim && f.fim ? "" : `<div class="fi-p"><i style="width:${n ? Math.round(100*na/n) : 0}%"></i></div>`}</div>${f.sim ? `<span class="badge">Simulado</span>` : ""}<button class="btn" type="button" data-open="${k}">Abrir</button><button class="del" type="button" data-del="${k}" aria-label="Excluir filtro">✕</button></div>`;
-    }).join("");
-    o.innerHTML = h + `</div>`;
-  };
-  const close = () => { o.remove(); document.body.classList.remove("noscroll"); };
+  const pts = Object.keys(PTI).map(Number).filter(p=>PTI[p].me === NF.me).sort((a,b)=>a-b);
+  const allOn = pts.length && pts.every(p=>NF.pts.includes(p));
+  const U = useMap(), uni = [...new Set(NF.pts.flatMap(p=>candidates([p])[p]))], fresh = uni.filter(i=>!U[Q[i].id]).length;
+  const nSel = me => NF.pts.filter(p=>PTI[p].me === me).length;
+  const auto = NF.pts.length ? fName(NF.pts) : "Nome do filtro";
+  let h = `<form class="nf" id="nf">
+      <div class="frow seg">${MEs.map(me=>`<button class="chip" type="button" data-me="${me}" aria-pressed="${NF.me===me}">${me}${nSel(me) ? ` <span class="src">· ${nSel(me)}</span>` : ""}</button>`).join("")}</div>
+      <div class="frow"><button class="chip" type="button" data-all="1" aria-pressed="${!!allOn}">Todos</button>${pts.map(p=>`<button class="chip" type="button" data-p="${p}" aria-pressed="${NF.pts.includes(p)}"><span class="pk">${p}</span>${escH(ptShort(p))} <span class="src">${nAll[p]||0}</span></button>`).join("")}</div>
+      <div class="frow seg">${[10,20,50,100].map(v=>`<button class="chip" type="button" data-n="${v}" aria-pressed="${NF.n===v}">${v}</button>`).join("")}</div>
+      <input class="nf-nome" id="nf-nome" type="text" maxlength="60" autocomplete="off" placeholder="${escH(auto)}" value="${escH(NFNOME)}" aria-label="Nome do filtro">
+      <label class="ck"><input type="checkbox" id="nf-sim" ${NF.sim ? "checked" : ""}> Modo simulado</label>
+      <div class="go"><button class="btn primary" type="submit" ${NF.pts.length ? "" : "disabled"}>Criar</button>${NF.pts.length ? `<span class="src">${uni.length} questões · ${fresh} inéditas</span>` : ""}</div>
+    </form>`;
+  h += fList().map(([k,f])=>{
+    const ids = fIdx(f), n = ids.length, r = f.r || {}, na = ids.filter(i=>(r[Q[i].id]||{}).pick != null).length, ok = ids.filter(i=>(r[Q[i].id]||{}).pick === Q[i].a).length;
+    const dt = dm(new Date((f.t||0)*1000));
+    const info = f.sim && f.fim ? `${dt} · ${n} questões · ${pc(ok,n)}% · ${fmtT(f.el)}` : `${dt} · ${na}/${n} respondidas`;
+    return `<div class="fl-item" data-k="${k}"><div class="fi-t"><div class="fi-n"><b>${escH(f.n)}</b><button class="ren" type="button" data-ren="${k}" aria-label="Renomear" title="Renomear">✎</button></div><span>${info}</span>${f.sim && f.fim ? "" : `<div class="fi-p"><i style="width:${n ? Math.round(100*na/n) : 0}%"></i></div>`}</div>${f.sim ? `<span class="badge">Simulado</span>` : ""}<button class="btn" type="button" data-open="${k}">Abrir</button><button class="del${armedDel===k?" armed":""}" type="button" data-del="${k}" aria-label="Excluir filtro">${armedDel===k?"Excluir?":"✕"}</button></div>`;
+  }).join("");
+  o.innerHTML = h;
+}
+(function(){
+  const o = document.getElementById("fview"), redraw = () => renderFView();
   o.addEventListener("click", e=>{
-    if (e.target.closest("#perf-x")) { close(); return; }
-    const me = e.target.closest("[data-me]"); if (me) { NF.me = me.dataset.me; keepNF(); draw(); return; }
-    const al = e.target.closest("[data-all]"); if (al) { const pts = Object.keys(PTI).map(Number).filter(p=>PTI[p].me === NF.me); const on = pts.every(p=>NF.pts.includes(p)); NF.pts = on ? NF.pts.filter(p=>!pts.includes(p)) : [...new Set(NF.pts.concat(pts))]; keepNF(); draw(); return; }
-    const pp = e.target.closest("[data-p]"); if (pp) { const p = +pp.dataset.p; NF.pts = NF.pts.includes(p) ? NF.pts.filter(x=>x!==p) : NF.pts.concat(p); keepNF(); draw(); return; }
-    const nn = e.target.closest("[data-n]"); if (nn) { NF.n = +nn.dataset.n; keepNF(); draw(); return; }
-    const op = e.target.closest("[data-open]"); if (op) { close(); if (op.dataset.open !== ACT) openSess(op.dataset.open); else { page = 0; renderList(true); } return; }
+    const me = e.target.closest("[data-me]"); if (me) { NF.me = me.dataset.me; keepNF(); redraw(); return; }
+    const al = e.target.closest("[data-all]"); if (al) { const pts = Object.keys(PTI).map(Number).filter(p=>PTI[p].me === NF.me); const on = pts.every(p=>NF.pts.includes(p)); NF.pts = on ? NF.pts.filter(p=>!pts.includes(p)) : [...new Set(NF.pts.concat(pts))]; keepNF(); redraw(); return; }
+    const pp = e.target.closest("[data-p]"); if (pp) { const p = +pp.dataset.p; NF.pts = NF.pts.includes(p) ? NF.pts.filter(x=>x!==p) : NF.pts.concat(p); keepNF(); redraw(); return; }
+    const nn = e.target.closest("[data-n]"); if (nn) { NF.n = +nn.dataset.n; keepNF(); redraw(); return; }
+    const op = e.target.closest("[data-open]"); if (op) { openSess(op.dataset.open); return; }
+    const rn = e.target.closest("[data-ren]"); if (rn) {
+      const k = rn.dataset.ren, f = FL()[k], box = rn.parentNode;
+      box.innerHTML = `<input class="nf-nome" type="text" maxlength="60" value="${escH(f.n)}" aria-label="Nome do filtro">`;
+      const inp = box.querySelector("input"); inp.focus(); inp.select();
+      let done = false; const fin = ok => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v && v !== f.n) { f.n = v; f.u = now(); save(); } redraw(); };
+      inp.addEventListener("keydown", ev=>{ if (ev.key === "Enter") { ev.preventDefault(); fin(true); } if (ev.key === "Escape") fin(false); });
+      inp.addEventListener("blur", ()=>fin(true)); return; }
     const dl = e.target.closest("[data-del]"); if (dl) {
-      if (armedDel !== dl.dataset.del) { armedDel = dl.dataset.del; draw(); const b = o.querySelector(`[data-del="${armedDel}"]`); if (b) { b.classList.add("armed"); b.textContent = "Excluir?"; } setTimeout(()=>{ if (armedDel === dl.dataset.del) { armedDel = null; if (o.isConnected) draw(); } }, 4000); return; }
-      armedDel = null; const k = dl.dataset.del; if (k === ACT) { leaveSess(); renderList(false); }
-      FL()[k] = {del: 1, u: now()}; save(); draw(); return; }
+      const k = dl.dataset.del;
+      if (armedDel !== k) { armedDel = k; redraw(); setTimeout(()=>{ if (armedDel === k) { armedDel = null; if (TAB === "f" && !AF()) redraw(); } }, 4000); return; }
+      armedDel = null; if (k === ACT) leaveSess();
+      FL()[k] = {del: 1, u: now()}; save(); renderList(false); return; }
   });
+  o.addEventListener("input", e=>{ if (e.target.id === "nf-nome") NFNOME = e.target.value; });
   o.addEventListener("change", e=>{ if (e.target.id === "nf-sim") { NF.sim = e.target.checked; keepNF(); } });
   o.addEventListener("submit", e=>{
     e.preventDefault(); if (!NF.pts.length) return;
     const pts = NF.pts.slice().sort((a,b)=>a-b), set = buildSet(pts, NF.n); if (!set.length) return;
     const t = now(), k = "f" + t.toString(36) + Math.random().toString(36).slice(2, 5);
-    FL()[k] = {n: fName(pts), t, pts, ids: set.map(x=>Q[x[0]].id), pt: set.map(x=>x[1]), sim: NF.sim ? 1 : 0, r: {}, el: 0, fim: 0, u: t};
-    save(); close(); openSess(k);
+    FL()[k] = {n: NFNOME.trim() || fName(pts), t, pts, ids: set.map(x=>Q[x[0]].id), pt: set.map(x=>x[1]), sim: NF.sim ? 1 : 0, r: {}, el: 0, fim: 0, u: t};
+    NFNOME = ""; save(); openSess(k);
   });
-  draw(); document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
+})();
+/* abas Questões / Filtros: cada uma guarda a sua página; o filtro aberto continua guardado ao ir para Questões */
+const PG = {q: 0, f: 0};
+function setTab(t, noRender){
+  if (t !== TAB) {
+    if (simOn()) { clockStop(); AF().u = now(); save(); }
+    PG[TAB] = page; TAB = t; page = PG[t] || 0;
+    try { localStorage.setItem(KEY + "-tab", t); } catch(e) {}
+    if (t === "f") clockStart();
+  }
+  if (!noRender) renderList(true);
 }
-document.getElementById("fl-btn").addEventListener("click", openFiltros);
+function paintTabs(){
+  document.querySelectorAll(".tabs [data-tab]").forEach(b=>{ const on = b.dataset.tab === TAB; b.setAttribute("aria-selected", String(on));
+    if (b.dataset.tab === "f") b.innerHTML = "Filtros" + (TAB === "q" && ACT && S._f && S._f[ACT] && !S._f[ACT].del ? `<span class="dot" title="Filtro aberto"></span>` : ""); });
+  document.body.classList.toggle("tabf", TAB === "f" && !AF());
+}
+document.querySelector(".tabs").addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
 (function(){ const d = document.getElementById("rz"), b = document.getElementById("rz-btn"); b.addEventListener("click", ()=>{ d.open = !d.open; }); d.addEventListener("toggle", ()=>b.setAttribute("aria-expanded", String(d.open))); })();
 
 /* ---------- Tema claro/escuro ---------- */
@@ -1437,7 +1469,7 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
 
 (function start(){
   if (hSeed()) save();
-  if (ACT && !AF()) { ACT = null; try { localStorage.removeItem(KEY + "-act"); } catch(e) {} }
+  if (ACT && !(S._f && S._f[ACT] && !S._f[ACT].del && Array.isArray(S._f[ACT].ids))) { ACT = null; try { localStorage.removeItem(KEY + "-act"); } catch(e) {} }
   clockStart();
   const any = Q.some((q,i)=>done(i));
   try { history.scrollRestoration = "manual"; } catch(e) {}
