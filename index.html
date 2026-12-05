@@ -359,6 +359,7 @@ body.tabb .panel,body.tabb .pager,body.tabb #list,body.tabb .resets,body.tabb #f
 .bib-grp>summary::before{content:"▸";font-size:11px;transition:transform .15s}
 .bib-grp[open]>summary::before{transform:rotate(90deg)}
 .bib-grp>summary span{flex:1;min-width:0}
+.bib-grp>summary .sp{font-weight:400;text-transform:none;letter-spacing:0;opacity:.75}
 .bib-grp>summary i{font:400 12px var(--f-mono);letter-spacing:0;text-transform:none;white-space:nowrap}
 .bib-grp>summary:hover{color:var(--accent)}
 .bib-grp[open]>summary{color:var(--ink)}
@@ -367,6 +368,7 @@ a.bib-cap:hover{background:var(--accent-soft)}
 a.bib-cap:hover .t{color:var(--accent)}
 .bib-cap .n{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:3.2em;flex:none}
 .bib-cap .t{flex:1;min-width:0}
+.bib-cap .tp{display:block;font-size:12.5px;color:var(--muted);opacity:.8;margin-top:2px}
 .bib-cap .pg{font-family:var(--f-mono);font-size:12px;color:var(--muted);flex:none;white-space:nowrap}
 .bib-cap.off{color:var(--muted)}
 .bib-cap mark{background:var(--accent-soft);color:inherit;border-radius:2px}
@@ -1282,7 +1284,10 @@ function renderBView(){
     if (!BIB || !BIBT) { o.innerHTML = BIBERR ? `<div class="empty">${escH(BIBERR)}${window.APP && window.APP.livros ? ` <button class="btn" type="button" id="bib-retry">Tentar de novo</button>` : ""}</div>` : `<div class="loading" style="padding:24px 0">Carregando a Biblioteca…</div>`; return; }
   }
   const ws = bibN(BIBQ).split(/\s+/).filter(Boolean);
-  const hit = (l, x) => { const s = bibN(x.t + " " + (x.s||"") + " " + l.n + " cap " + x.c); return ws.every(w=>s.includes(w)); };
+  /* busca no título original e no título em português (pt/sp: só nos livros em inglês) */
+  const orig = (l, x) => bibN(x.t + " " + (x.s||"") + " " + l.n + " cap " + x.c);
+  const hit = (l, x) => { const s = orig(l, x) + " " + bibN((x.pt||"") + " " + (x.sp||"")); return ws.every(w=>s.includes(w)); };
+  const viaPt = (l, x) => x.pt && ws.length && !ws.every(w=>orig(l, x).includes(w));
   const mk = t => { let h = escH(t); if (!ws.length) return h; const n = bibN(t); const rg = [];
     ws.forEach(w=>{ let k = n.indexOf(w); while (k >= 0) { rg.push([k, k + w.length]); k = n.indexOf(w, k + w.length); } });
     if (!rg.length || n.length !== t.length) return h;
@@ -1292,7 +1297,7 @@ function renderBView(){
     const caps = ws.length ? l.caps.filter(x=>hit(l, x)) : l.caps; tot += caps.length;
     if (ws.length && !caps.length) return "";
     const row = x => { const u = BIBU[x.f], n = /^\d/.test(x.c) ? "Cap. " + x.c : x.c.replace("Apêndice", "Ap.");
-      const inner = `<span class="n">${escH(n)}</span><span class="t">${mk(x.t)}</span><span class="pg">${x.p ? x.p + " p." : ""}${u ? "" : " · em envio"}</span>`;
+      const inner = `<span class="n">${escH(n)}</span><span class="t">${mk(x.t)}${viaPt(l, x) ? `<span class="tp">${mk(x.pt)}</span>` : ""}</span><span class="pg">${x.p ? x.p + " p." : ""}${u ? "" : " · em envio"}</span>`;
       return u ? `<a class="bib-cap" href="${escH(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="bib-cap off">${inner}</div>`; };
     /* livros com seções/partes: cada seção é expansível (fechada ao abrir o livro; aberta na busca) */
     const grp = []; caps.forEach(x=>{ const g = grp[grp.length-1]; if (g && g.s === (x.s||"")) g.c.push(x); else grp.push({s: x.s||"", c: [x]}); });
@@ -1300,14 +1305,14 @@ function renderBView(){
     grp.forEach(g=>{
       if (!g.s) { rows += g.c.map(row).join(""); return; }
       const gk = l.id + "|" + g.s, a = g.c[0].c, z = g.c[g.c.length-1].c;
-      rows += `<details class="bib-grp" data-g="${escH(gk)}"${ws.length || BIBOPEN.has(gk) ? " open" : ""}><summary><span>${escH(g.s)}</span><i>${a === z ? "cap. " + escH(a) : "caps. " + escH(a) + "–" + escH(z)}</i></summary>${g.c.map(row).join("")}</details>`;
+      rows += `<details class="bib-grp" data-g="${escH(gk)}"${ws.length || BIBOPEN.has(gk) ? " open" : ""}><summary><span>${escH(g.s)}${g.c[0].sp ? ` <small class="sp">· ${escH(g.c[0].sp)}</small>` : ""}</span><i>${a === z ? "cap. " + escH(a) : "caps. " + escH(a) + "–" + escH(z)}</i></summary>${g.c.map(row).join("")}</details>`;
     });
     const open = ws.length || BIBOPEN.has(l.id);
     return `<details class="bib" data-l="${l.id}"${open ? " open" : ""}><summary><b>${escH(l.n)}</b><span>${escH(l.ed)} · ${ws.length ? caps.length + " de " : ""}${l.caps.length} capítulos</span></summary>${rows}</details>`;
   }).join("");
   const top = o.querySelector(".bib-top");
   if (!top) {
-    o.innerHTML = `<div class="bib-top"><input id="bib-q" type="search" placeholder="Buscar capítulo em todos os livros (ex.: valvar, propofol, Miller 22)" autocomplete="off" spellcheck="false" aria-label="Buscar capítulo"><p id="bib-n"></p></div><div id="bib-l"></div>`;
+    o.innerHTML = `<div class="bib-top"><input id="bib-q" type="search" placeholder="Buscar capítulo em todos os livros, em português ou inglês (ex.: dor crônica, valvar, Miller 22)" autocomplete="off" spellcheck="false" aria-label="Buscar capítulo"><p id="bib-n"></p></div><div id="bib-l"></div>`;
     o.querySelector("#bib-q").value = BIBQ;
   }
   o.querySelector("#bib-n").textContent = ws.length ? (tot ? `${tot} ${tot>1?"capítulos encontrados":"capítulo encontrado"}` : "Nenhum capítulo com esse título.")
