@@ -353,9 +353,16 @@ body.tabb .panel,body.tabb .pager,body.tabb #list,body.tabb .resets,body.tabb #f
 .bib[open]>summary::before{transform:rotate(90deg)}
 .bib>summary b{font-weight:600;font-size:15px;flex:1;min-width:0}
 .bib>summary span{font-size:12.5px;color:var(--muted)}
-.bib-sec{font:600 11.5px/1.3 var(--f-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:12px 14px 4px;border-top:1px solid var(--line)}
+.bib-grp{border-top:1px solid var(--line)}
+.bib-grp>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:11px 14px;font:600 12px/1.35 var(--f-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.bib-grp>summary::-webkit-details-marker{display:none}
+.bib-grp>summary::before{content:"▸";font-size:11px;transition:transform .15s}
+.bib-grp[open]>summary::before{transform:rotate(90deg)}
+.bib-grp>summary span{flex:1;min-width:0}
+.bib-grp>summary i{font:400 12px var(--f-mono);letter-spacing:0;text-transform:none;white-space:nowrap}
+.bib-grp>summary:hover{color:var(--accent)}
+.bib-grp[open]>summary{color:var(--ink)}
 .bib-cap{display:flex;gap:10px;align-items:baseline;padding:9px 14px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14.5px;line-height:1.35}
-.bib-sec+.bib-cap{border-top:0}
 a.bib-cap:hover{background:var(--accent-soft)}
 a.bib-cap:hover .t{color:var(--accent)}
 .bib-cap .n{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:3.2em;flex:none}
@@ -1284,12 +1291,16 @@ function renderBView(){
   const books = BIB.map(l=>{
     const caps = ws.length ? l.caps.filter(x=>hit(l, x)) : l.caps; tot += caps.length;
     if (ws.length && !caps.length) return "";
-    let sec = null, rows = "";
-    caps.forEach(x=>{
-      if (x.s && x.s !== sec) { sec = x.s; rows += `<div class="bib-sec">${escH(sec)}</div>`; }
-      const u = BIBU[x.f], n = /^\d/.test(x.c) ? "Cap. " + x.c : x.c.replace("Apêndice", "Ap.");
+    const row = x => { const u = BIBU[x.f], n = /^\d/.test(x.c) ? "Cap. " + x.c : x.c.replace("Apêndice", "Ap.");
       const inner = `<span class="n">${escH(n)}</span><span class="t">${mk(x.t)}</span><span class="pg">${x.p ? x.p + " p." : ""}${u ? "" : " · em envio"}</span>`;
-      rows += u ? `<a class="bib-cap" href="${escH(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="bib-cap off">${inner}</div>`;
+      return u ? `<a class="bib-cap" href="${escH(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="bib-cap off">${inner}</div>`; };
+    /* livros com seções/partes: cada seção é expansível (fechada ao abrir o livro; aberta na busca) */
+    const grp = []; caps.forEach(x=>{ const g = grp[grp.length-1]; if (g && g.s === (x.s||"")) g.c.push(x); else grp.push({s: x.s||"", c: [x]}); });
+    let rows = "";
+    grp.forEach(g=>{
+      if (!g.s) { rows += g.c.map(row).join(""); return; }
+      const gk = l.id + "|" + g.s, a = g.c[0].c, z = g.c[g.c.length-1].c;
+      rows += `<details class="bib-grp" data-g="${escH(gk)}"${ws.length || BIBOPEN.has(gk) ? " open" : ""}><summary><span>${escH(g.s)}</span><i>${a === z ? "cap. " + escH(a) : "caps. " + escH(a) + "–" + escH(z)}</i></summary>${g.c.map(row).join("")}</details>`;
     });
     const open = ws.length || BIBOPEN.has(l.id);
     return `<details class="bib" data-l="${l.id}"${open ? " open" : ""}><summary><b>${escH(l.n)}</b><span>${escH(l.ed)} · ${ws.length ? caps.length + " de " : ""}${l.caps.length} capítulos</span></summary>${rows}</details>`;
@@ -1306,7 +1317,7 @@ function renderBView(){
 (function(){
   const o = document.getElementById("bview"); let tmr = null;
   o.addEventListener("input", e=>{ if (e.target.id !== "bib-q") return; BIBQ = e.target.value; clearTimeout(tmr); tmr = setTimeout(renderBView, 200); });
-  o.addEventListener("toggle", e=>{ const d = e.target; if (!d.matches || !d.matches("details.bib") || BIBQ.trim()) return; if (d.open) BIBOPEN.add(d.dataset.l); else BIBOPEN.delete(d.dataset.l); }, true);
+  o.addEventListener("toggle", e=>{ const d = e.target; if (!d.matches || BIBQ.trim()) return; const k = d.matches("details.bib") ? d.dataset.l : d.matches("details.bib-grp") ? d.dataset.g : null; if (!k) return; if (d.open) BIBOPEN.add(k); else BIBOPEN.delete(k); }, true);
   o.addEventListener("click", e=>{ if (e.target.id === "bib-retry") { BIBERR = ""; renderBView(); } });
 })();
 document.querySelector(".tabs").addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
