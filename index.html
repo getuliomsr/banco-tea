@@ -333,13 +333,36 @@ body.noscroll{overflow:hidden}
 .sbar .seg .chip{padding:6px 10px;font-size:12.5px}
 body.sess .stats,body.sess #cont,body.sess #filt,body.sess #trbar,body.sess .resets{display:none}
 body.sess .panel{margin-top:12px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:16px 0 0;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin:16px 0 0;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .tabs button{font:600 14.5px/1 var(--f-ui);padding:10px 8px;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .tabs button[aria-selected="true"]{background:var(--accent);color:var(--surface)}
 .tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tabs .dot{width:7px;height:7px;border-radius:50%;background:var(--mid)}
 #fview{margin-top:14px}
 body.tabf .panel,body.tabf .pager,body.tabf #list,body.tabf .resets{display:none}
+#bview{margin-top:14px}
+body.tabb .panel,body.tabb .pager,body.tabb #list,body.tabb .resets,body.tabb #fview,body.tabb .sbar{display:none}
+.bib-top{display:grid;gap:8px;margin:0 0 14px}
+.bib-top input{font:400 15px var(--f-ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
+.bib-top input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.bib-top p{margin:0;font-size:12.5px;color:var(--muted)}
+.bib{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin:0 0 10px}
+.bib>summary{list-style:none;cursor:pointer;padding:13px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bib>summary::-webkit-details-marker{display:none}
+.bib>summary::before{content:"▸";color:var(--muted);font-size:12px;transition:transform .15s}
+.bib[open]>summary::before{transform:rotate(90deg)}
+.bib>summary b{font-weight:600;font-size:15px;flex:1;min-width:0}
+.bib>summary span{font-size:12.5px;color:var(--muted)}
+.bib-sec{font:600 11.5px/1.3 var(--f-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:12px 14px 4px;border-top:1px solid var(--line)}
+.bib-cap{display:flex;gap:10px;align-items:baseline;padding:9px 14px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14.5px;line-height:1.35}
+.bib-sec+.bib-cap{border-top:0}
+a.bib-cap:hover{background:var(--accent-soft)}
+a.bib-cap:hover .t{color:var(--accent)}
+.bib-cap .n{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:3.2em;flex:none}
+.bib-cap .t{flex:1;min-width:0}
+.bib-cap .pg{font-family:var(--f-mono);font-size:12px;color:var(--muted);flex:none;white-space:nowrap}
+.bib-cap.off{color:var(--muted)}
+.bib-cap mark{background:var(--accent-soft);color:inherit;border-radius:2px}
 .nf-nome{font:400 15px var(--f-ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 11px;width:100%}
 .nf-nome:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .fl-item .fi-n{display:flex;align-items:center;gap:4px;min-width:0}
@@ -382,9 +405,10 @@ body.tabf .panel,body.tabf .pager,body.tabf #list,body.tabf .resets{display:none
     <details class="rz" id="rz"><summary>Resumos <span class="src" id="rz-n"></span></summary><div class="rzs"><input id="rzq" type="search" placeholder="Buscar em todos os resumos (ex.: Aldrete, cloroprocaína)" autocomplete="off" spellcheck="false" aria-label="Buscar em todos os resumos"><div class="rzs-n" id="rzs-n" hidden></div><div class="rzs-res" id="rzs-res"></div></div><div class="rz-grid" id="rz-links"></div></details>
   </header>
 
-  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="q">Questões</button><button type="button" role="tab" data-tab="f">Filtros</button></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="q">Questões</button><button type="button" role="tab" data-tab="f">Filtros</button><button type="button" role="tab" data-tab="b">Biblioteca</button></div>
   <div class="sbar" id="sbar" hidden></div>
   <section id="fview" hidden></section>
+  <section id="bview" hidden aria-label="Biblioteca"></section>
   <section class="panel" aria-label="Progresso e filtros">
     <div class="stats" id="stats" aria-live="polite">
       <span>Respondidas <b id="s-done">0</b>/<b id="s-total">0</b></span>
@@ -470,7 +494,7 @@ const id = i => Q[i].id;
 /* Filtros criados: S._f = {fid: {n, t, pts, ids, pt, sim, r: {pNNN: {sel, pick, seen, x}}, el, fim, u}} (vai junto com o progresso).
    Com um filtro aberto (ACT), as respostas ficam no próprio filtro; a resposta dada também vai para o diário e para o progresso geral. */
 let ACT = null; try { ACT = localStorage.getItem(KEY + "-act") || null; } catch(e) {}
-let TAB = "q"; try { if (localStorage.getItem(KEY + "-tab") === "f") TAB = "f"; } catch(e) {}
+let TAB = "q"; try { const tb = localStorage.getItem(KEY + "-tab"); if (tb === "f" || tb === "b") TAB = tb; } catch(e) {}
 const AF = () => TAB === "f" && ACT && S._f && S._f[ACT] && !S._f[ACT].del && Array.isArray(S._f[ACT].ids) ? S._f[ACT] : null;
 const simOn = () => { const f = AF(); return !!(f && f.sim && !f.fim); };
 const fimOn = () => { const f = AF(); return !!(f && f.sim && f.fim); };
@@ -631,6 +655,8 @@ function fbHTML(i){
 
 function renderList(scrollTop){
   paintTabs();
+  document.getElementById("bview").hidden = TAB !== "b";
+  if (TAB === "b") { document.getElementById("fview").hidden = true; renderBView(); if (scrollTop) scrollTo(0, 0); return; }
   if (TAB === "f" && !AF()) { renderFView(); updateStats(); if (scrollTop) scrollTo(0, 0); return; }
   document.getElementById("fview").hidden = true;
   renderFilters();
@@ -655,6 +681,7 @@ function renderList(scrollTop){
 }
 
 function goTo(i){
+  if (TAB === "b") setTab("q", true);
   const ids = filtered(); let pos = ids.indexOf(i);
   if (pos < 0 && AF()) { setTab("q", true); return goTo(i); }
   if (pos < 0) { F = Object.assign(F, F0()); saveF(); return goTo(i); }
@@ -1224,7 +1251,64 @@ function paintTabs(){
   document.querySelectorAll(".tabs [data-tab]").forEach(b=>{ const on = b.dataset.tab === TAB; b.setAttribute("aria-selected", String(on));
     if (b.dataset.tab === "f") b.innerHTML = "Filtros" + (TAB === "q" && ACT && S._f && S._f[ACT] && !S._f[ACT].del ? `<span class="dot" title="Filtro aberto"></span>` : ""); });
   document.body.classList.toggle("tabf", TAB === "f" && !AF());
+  document.body.classList.toggle("tabb", TAB === "b");
 }
+
+/* aba "Biblioteca": livros do acervo, capítulo por capítulo, em PDF (bucket privado; só no app com login).
+   O catálogo (livros.json) vem de app/biblioteca.json; os links assinados valem 24 h e são renovados depois de 20 h. */
+let BIB = null, BIBU = {}, BIBT = 0, BIBQ = "", BIBERR = "", BIBLOAD = false;
+const BIBOPEN = new Set();
+const bibN = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function bibLoad(){
+  if (BIBLOAD) return; BIBLOAD = true;
+  const A = window.APP;
+  if (!A || !A.livros) { BIBERR = "A Biblioteca só funciona no app (com login)."; BIBLOAD = false; renderBView(); return; }
+  (BIB ? Promise.resolve(BIB) : A.livros()).then(c=>{ BIB = c; return A.assinar(c.flatMap(l=>l.caps.map(x=>x.f))); })
+    .then(u=>{ BIBU = u || {}; BIBT = Date.now(); BIBERR = ""; })
+    .catch(()=>{ BIBERR = "Não foi possível carregar a Biblioteca. Verifique a conexão e tente de novo."; })
+    .finally(()=>{ BIBLOAD = false; if (TAB === "b") renderBView(); });
+}
+function renderBView(){
+  const o = document.getElementById("bview"); o.hidden = false;
+  if (!BIB || !BIBT || Date.now() - BIBT > 20*3600e3) {
+    if (!BIBERR) bibLoad();
+    if (!BIB || !BIBT) { o.innerHTML = BIBERR ? `<div class="empty">${escH(BIBERR)}${window.APP && window.APP.livros ? ` <button class="btn" type="button" id="bib-retry">Tentar de novo</button>` : ""}</div>` : `<div class="loading" style="padding:24px 0">Carregando a Biblioteca…</div>`; return; }
+  }
+  const ws = bibN(BIBQ).split(/\s+/).filter(Boolean);
+  const hit = (l, x) => { const s = bibN(x.t + " " + (x.s||"") + " " + l.n + " cap " + x.c); return ws.every(w=>s.includes(w)); };
+  const mk = t => { let h = escH(t); if (!ws.length) return h; const n = bibN(t); const rg = [];
+    ws.forEach(w=>{ let k = n.indexOf(w); while (k >= 0) { rg.push([k, k + w.length]); k = n.indexOf(w, k + w.length); } });
+    if (!rg.length || n.length !== t.length) return h;
+    rg.sort((a,b)=>a[0]-b[0]); let out = "", p = 0; rg.forEach(([a,b])=>{ if (a < p) return; out += escH(t.slice(p, a)) + "<mark>" + escH(t.slice(a, b)) + "</mark>"; p = b; }); return out + escH(t.slice(p)); };
+  let tot = 0;
+  const books = BIB.map(l=>{
+    const caps = ws.length ? l.caps.filter(x=>hit(l, x)) : l.caps; tot += caps.length;
+    if (ws.length && !caps.length) return "";
+    let sec = null, rows = "";
+    caps.forEach(x=>{
+      if (x.s && x.s !== sec) { sec = x.s; rows += `<div class="bib-sec">${escH(sec)}</div>`; }
+      const u = BIBU[x.f], n = /^\d/.test(x.c) ? "Cap. " + x.c : x.c.replace("Apêndice", "Ap.");
+      const inner = `<span class="n">${escH(n)}</span><span class="t">${mk(x.t)}</span><span class="pg">${x.p ? x.p + " p." : ""}${u ? "" : " · em envio"}</span>`;
+      rows += u ? `<a class="bib-cap" href="${escH(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>` : `<div class="bib-cap off">${inner}</div>`;
+    });
+    const open = ws.length || BIBOPEN.has(l.id);
+    return `<details class="bib" data-l="${l.id}"${open ? " open" : ""}><summary><b>${escH(l.n)}</b><span>${escH(l.ed)} · ${ws.length ? caps.length + " de " : ""}${l.caps.length} capítulos</span></summary>${rows}</details>`;
+  }).join("");
+  const top = o.querySelector(".bib-top");
+  if (!top) {
+    o.innerHTML = `<div class="bib-top"><input id="bib-q" type="search" placeholder="Buscar capítulo em todos os livros (ex.: valvar, propofol, Miller 22)" autocomplete="off" spellcheck="false" aria-label="Buscar capítulo"><p id="bib-n"></p></div><div id="bib-l"></div>`;
+    o.querySelector("#bib-q").value = BIBQ;
+  }
+  o.querySelector("#bib-n").textContent = ws.length ? (tot ? `${tot} ${tot>1?"capítulos encontrados":"capítulo encontrado"}` : "Nenhum capítulo com esse título.")
+    : `${BIB.length} livros · ${BIB.reduce((n,l)=>n+l.caps.length,0)} capítulos em PDF. Toque no capítulo para abrir numa nova aba. Acervo para estudo pessoal dos usuários do banco: não repasse os arquivos.`;
+  o.querySelector("#bib-l").innerHTML = books;
+}
+(function(){
+  const o = document.getElementById("bview"); let tmr = null;
+  o.addEventListener("input", e=>{ if (e.target.id !== "bib-q") return; BIBQ = e.target.value; clearTimeout(tmr); tmr = setTimeout(renderBView, 200); });
+  o.addEventListener("toggle", e=>{ const d = e.target; if (!d.matches || !d.matches("details.bib") || BIBQ.trim()) return; if (d.open) BIBOPEN.add(d.dataset.l); else BIBOPEN.delete(d.dataset.l); }, true);
+  o.addEventListener("click", e=>{ if (e.target.id === "bib-retry") { BIBERR = ""; renderBView(); } });
+})();
 document.querySelector(".tabs").addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
 (function(){ const d = document.getElementById("rz"), b = document.getElementById("rz-btn"); b.addEventListener("click", ()=>{ d.open = !d.open; }); d.addEventListener("toggle", ()=>b.setAttribute("aria-expanded", String(d.open))); })();
 
@@ -1626,7 +1710,10 @@ function resumoURL(f){
   if (!RZU[f]) RZU[f] = resumo(f).then(t => URL.createObjectURL(new Blob([t], {type: "text/html;charset=utf-8"}))).catch(e => { delete RZU[f]; throw e; });
   return RZU[f];
 }
-window.APP = {resumo, resumoURL};
+/* Biblioteca: catálogo dos livros (livros.json) e links assinados (24 h) para os PDFs dos capítulos */
+function livros(){ return API.text("livros.json").then(JSON.parse); }
+function assinar(paths){ return API.sign(paths); }
+window.APP = {resumo, resumoURL, livros, assinar};
 
 /* ---------- sincronização ---------- */
 function setStatus(kind){
