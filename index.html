@@ -342,6 +342,25 @@ body.sess .panel{margin-top:12px}
 body.tabf .panel,body.tabf .pager,body.tabf #list,body.tabf .resets{display:none}
 #bview{margin-top:14px}
 body.tabb .panel,body.tabb .pager,body.tabb #list,body.tabb .resets,body.tabb #fview,body.tabb .sbar{display:none}
+.tabs button[hidden]{display:none}
+.tabs.t4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:420px){.tabs.t4 button{font-size:13px;padding:10px 4px}}
+#aview{margin-top:14px}
+body.taba .panel,body.taba .pager,body.taba #list,body.taba .resets,body.taba #fview,body.taba #bview,body.taba .sbar{display:none}
+.adm-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;font:13px var(--f-ui);color:var(--muted)}
+.adm-top .btn{margin-left:auto}
+.adm-scroll{overflow-x:auto;margin:0 0 14px}
+.adm-tb{width:100%;border-collapse:collapse;font:13.5px var(--f-ui);font-variant-numeric:tabular-nums}
+.adm-tb th,.adm-tb td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.adm-tb th:first-child,.adm-tb td:first-child{text-align:left}
+.adm-tb th{font-weight:600;color:var(--muted);font-size:12.5px}
+.adm-tb td.l{text-align:left;white-space:normal}
+.adm-u{border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:0 0 10px}
+.adm-u>summary{cursor:pointer;padding:12px 14px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-family:var(--f-ui)}
+.adm-u>summary b{font-size:15.5px}.adm-u>summary span{font-size:13px;color:var(--muted)}
+.adm-u .in2{padding:0 14px 14px}
+.adm-u h4{margin:14px 0 6px;font:600 13.5px var(--f-ui)}
+.adm-bar{display:inline-block;height:8px;border-radius:4px;background:var(--accent);vertical-align:middle;margin-right:6px}
 .bib-top{display:grid;gap:8px;margin:0 0 14px}
 .bib-top input{font:400 15px var(--f-ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
 .bib-top input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -414,10 +433,11 @@ a.bib-cap:hover .t{color:var(--accent)}
     <details class="rz" id="rz"><summary>Resumos <span class="src" id="rz-n"></span></summary><div class="rzs"><input id="rzq" type="search" placeholder="Buscar em todos os resumos (ex.: Aldrete, cloroprocaína)" autocomplete="off" spellcheck="false" aria-label="Buscar em todos os resumos"><div class="rzs-n" id="rzs-n" hidden></div><div class="rzs-res" id="rzs-res"></div></div><div class="rz-grid" id="rz-links"></div></details>
   </header>
 
-  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="q">Questões</button><button type="button" role="tab" data-tab="f">Filtros</button><button type="button" role="tab" data-tab="b">Biblioteca</button></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="q">Questões</button><button type="button" role="tab" data-tab="f">Filtros</button><button type="button" role="tab" data-tab="b">Biblioteca</button><button type="button" role="tab" data-tab="a" hidden>Admin</button></div>
   <div class="sbar" id="sbar" hidden></div>
   <section id="fview" hidden></section>
   <section id="bview" hidden aria-label="Biblioteca"></section>
+  <section id="aview" hidden aria-label="Painel do administrador"></section>
   <section class="panel" aria-label="Progresso e filtros">
     <div class="stats" id="stats" aria-live="polite">
       <span>Respondidas <b id="s-done">0</b>/<b id="s-total">0</b></span>
@@ -503,7 +523,7 @@ const id = i => Q[i].id;
 /* Filtros criados: S._f = {fid: {n, t, pts, ids, pt, sim, r: {pNNN: {sel, pick, seen, x}}, el, fim, u}} (vai junto com o progresso).
    Com um filtro aberto (ACT), as respostas ficam no próprio filtro; a resposta dada também vai para o diário e para o progresso geral. */
 let ACT = null; try { ACT = localStorage.getItem(KEY + "-act") || null; } catch(e) {}
-let TAB = "q"; try { const tb = localStorage.getItem(KEY + "-tab"); if (tb === "f" || tb === "b") TAB = tb; } catch(e) {}
+let TAB = "q"; try { const tb = localStorage.getItem(KEY + "-tab"); if (tb === "f" || tb === "b" || (tb === "a" && window.APP && window.APP.admin)) TAB = tb; } catch(e) {}
 const AF = () => TAB === "f" && ACT && S._f && S._f[ACT] && !S._f[ACT].del && Array.isArray(S._f[ACT].ids) ? S._f[ACT] : null;
 const simOn = () => { const f = AF(); return !!(f && f.sim && !f.fim); };
 const fimOn = () => { const f = AF(); return !!(f && f.sim && f.fim); };
@@ -665,6 +685,8 @@ function fbHTML(i){
 function renderList(scrollTop){
   paintTabs();
   document.getElementById("bview").hidden = TAB !== "b";
+  document.getElementById("aview").hidden = TAB !== "a";
+  if (TAB === "a") { document.getElementById("fview").hidden = true; renderAView(); if (scrollTop) scrollTo(0, 0); return; }
   if (TAB === "b") { document.getElementById("fview").hidden = true; renderBView(); if (scrollTop) scrollTo(0, 0); return; }
   if (TAB === "f" && !AF()) { renderFView(); updateStats(); if (scrollTop) scrollTo(0, 0); return; }
   document.getElementById("fview").hidden = true;
@@ -690,7 +712,7 @@ function renderList(scrollTop){
 }
 
 function goTo(i){
-  if (TAB === "b") setTab("q", true);
+  if (TAB === "b" || TAB === "a") setTab("q", true);
   const ids = filtered(); let pos = ids.indexOf(i);
   if (pos < 0 && AF()) { setTab("q", true); return goTo(i); }
   if (pos < 0) { F = Object.assign(F, F0()); saveF(); return goTo(i); }
@@ -1261,6 +1283,7 @@ function paintTabs(){
     if (b.dataset.tab === "f") b.innerHTML = "Filtros" + (TAB === "q" && ACT && S._f && S._f[ACT] && !S._f[ACT].del ? `<span class="dot" title="Filtro aberto"></span>` : ""); });
   document.body.classList.toggle("tabf", TAB === "f" && !AF());
   document.body.classList.toggle("tabb", TAB === "b");
+  document.body.classList.toggle("taba", TAB === "a");
 }
 
 /* aba "Biblioteca": livros do acervo, capítulo por capítulo, em PDF (bucket privado; só no app com login).
@@ -1324,6 +1347,86 @@ function renderBView(){
   o.addEventListener("input", e=>{ if (e.target.id !== "bib-q") return; BIBQ = e.target.value; clearTimeout(tmr); tmr = setTimeout(renderBView, 200); });
   o.addEventListener("toggle", e=>{ const d = e.target; if (!d.matches || BIBQ.trim()) return; const k = d.matches("details.bib") ? d.dataset.l : d.matches("details.bib-grp") ? d.dataset.g : null; if (!k) return; if (d.open) BIBOPEN.add(k); else BIBOPEN.delete(k); }, true);
   o.addEventListener("click", e=>{ if (e.target.id === "bib-retry") { BIBERR = ""; renderBView(); } });
+})();
+/* aba "Admin": só no login getulio (window.APP.admin existe só para ele; o servidor — função admin_painel do supabase.sql —
+   recusa qualquer outro usuário). Só leitura: nada aqui grava, zera ou apaga. Conta a partir do diário (_h) de cada um:
+   cada questão uma vez, pela última resposta; questões respondidas antes do diário sem data entram nos totais, não nos dias. */
+let ADM = null, ADMT = 0, ADMERR = "", ADMLOAD = false;
+const ADMOPEN = new Set();
+if (window.APP && window.APP.admin) { const b = document.querySelector('.tabs [data-tab="a"]'); b.hidden = false; document.querySelector(".tabs").classList.add("t4"); }
+function admLoad(){
+  if (ADMLOAD) return; ADMLOAD = true; ADMERR = "";
+  window.APP.admin().then(r=>{ ADM = r; ADMT = Date.now(); })
+    .catch(e=>{ const m = (e && (e.message || "")) + " " + (e && e.code || "");
+      ADMERR = /PGRST202|admin_painel|does not exist|schema cache/i.test(m) ? "O painel ainda não está ligado no Supabase: falta rodar a seção 6 do app/supabase.sql no SQL Editor (uma vez)."
+        : /42501|restrito/i.test(m) ? "Acesso restrito ao administrador." : "Não foi possível carregar o painel. Verifique a conexão e tente de novo."; })
+    .finally(()=>{ ADMLOAD = false; if (TAB === "a") renderAView(); });
+}
+const dKey = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+function admQuando(ms){
+  if (!ms) return "—";
+  const d = new Date(ms), hoje = new Date(); hoje.setHours(0,0,0,0);
+  const dias = Math.round((hoje - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const hm = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  return dias <= 0 ? "hoje, " + hm : dias === 1 ? "ontem, " + hm : `há ${dias} dias (${dm(d)}/${d.getFullYear()})`;
+}
+function admUser(r){
+  const st = r.estado || {}, h = st._h || {}, last = {}, dias = {}, pts = {};
+  let tent = 0, ultT = 0;
+  Object.keys(h).forEach(k=>{ const a = h[k]; if (IDX[k] == null || !Array.isArray(a) || !a.length) return;
+    last[k] = a[a.length-1][2] ? 1 : 0;
+    a.forEach(x=>{ tent++; if (!x[0]) return; ultT = Math.max(ultT, x[0]); const dk = dKey(new Date(x[0]*1000)); const D = dias[dk] || (dias[dk] = {n: 0, ok: 0, q: new Set()}); D.n++; D.ok += x[2] ? 1 : 0; D.q.add(k); }); });
+  /* respostas sem diário (aparelho antigo): conta a resposta atual */
+  Object.keys(st).forEach(k=>{ const v = st[k]; if (k[0] === "_" || last[k] != null || IDX[k] == null || !v || v.pick == null) return; last[k] = v.pick === Q[IDX[k]].a ? 1 : 0; tent++; });
+  let n = 0, ok = 0;
+  Object.keys(last).forEach(k=>{ n++; ok += last[k]; const p = Q[IDX[k]].pp; const P = pts[p] || (pts[p] = {p, n: 0, ok: 0}); P.n++; P.ok += last[k]; });
+  const t = [r.ultimo_uso, r.ultimo_login, r.atualizado].map(x=>x ? Date.parse(x) : 0).concat([ultT*1000]);
+  const d7 = new Date(); d7.setHours(0,0,0,0); d7.setDate(d7.getDate() - 6); const k7 = dKey(d7);
+  const sem = Object.keys(dias).filter(k=>k >= k7).reduce((s,k)=>s + dias[k].n, 0);
+  return {nome: r.apelido || r.nome, n, ok, tent, dias, pts, acesso: Math.max(...t.filter(x=>x>0), 0), sem, login: r.ultimo_login ? Date.parse(r.ultimo_login) : 0};
+}
+function admDiasChart(dias){
+  const hoje = new Date(); hoje.setHours(0,0,0,0); const rows = [];
+  for (let k = 29; k >= 0; k--) { const d = new Date(hoje); d.setDate(d.getDate() - k); const D = dias[dKey(d)]; rows.push({d, n: D ? D.n : 0, ok: D ? D.ok : 0}); }
+  const Wd = Math.round(Math.max(300, Math.min(700, (window.innerWidth||700) - 64))), Hh = 130, L = 30, Rr = 18, T = 14, B = 22, n = rows.length, cw = (Wd - L - Rr) / n, bw = Math.max(3, Math.min(16, cw*0.7));
+  const mx = Math.max(...rows.map(r=>r.n)), top = Math.max(5, Math.ceil(mx/5)*5), y = v => T + (Hh-T-B)*(1 - v/top), x = k => L + cw*k + cw/2;
+  let s = `<svg viewBox="0 0 ${Wd} ${Hh}" class="hchart" role="img" aria-label="Respostas por dia nos últimos 30 dias">`
+    + `<line x1="${L}" x2="${Wd-Rr}" y1="${y(0)}" y2="${y(0)}" class="hb"/><line x1="${L}" x2="${Wd-Rr}" y1="${y(top)}" y2="${y(top)}" class="hg"/>`
+    + `<text x="${L-5}" y="${y(top)+4}" text-anchor="end" class="hx">${top}</text><text x="${L-5}" y="${y(0)+4}" text-anchor="end" class="hx">0</text>`;
+  rows.forEach((r,k)=>{ if (r.n) s += `<rect class="hbar" x="${x(k)-bw/2}" y="${y(r.n)}" width="${bw}" height="${y(0)-y(r.n)}" rx="2"/>`;
+    if (k % 5 === 4 || k === n-1) s += `<text x="${x(k)}" y="${Hh-6}" text-anchor="middle" class="hx">${dm(r.d)}</text>`;
+    s += `<rect x="${x(k)-cw/2}" y="${T}" width="${cw}" height="${Hh-T-B}" class="hhit"><title>${dm(r.d)}: ${r.n} ${r.n===1?"resposta":"respostas"}${r.n ? `, ${r.ok} certas (${pc(r.ok,r.n)}%)` : ""}</title></rect>`; });
+  return s + `</svg>`;
+}
+function renderAView(){
+  const o = document.getElementById("aview"); o.hidden = false;
+  if (!window.APP || !window.APP.admin) { o.innerHTML = `<div class="empty">Acesso restrito ao administrador.</div>`; return; }
+  if (!ADM || Date.now() - ADMT > 5*60e3) { if (!ADMERR) admLoad(); }
+  if (!ADM) { o.innerHTML = ADMERR ? `<div class="empty">${escH(ADMERR)} <button class="btn" type="button" id="adm-retry">Tentar de novo</button></div>` : `<div class="loading" style="padding:24px 0">Carregando o painel…</div>`; return; }
+  const U = ADM.map(admUser);
+  let h = `<div class="adm-top"><span>Painel do administrador · só leitura · visível só para você. Atualizado às ${new Date(ADMT).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}.</span><button class="btn" type="button" id="adm-ref">Atualizar</button></div>`;
+  if (ADMERR) h += `<p class="perf-note">${escH(ADMERR)}</p>`;
+  h += `<div class="adm-scroll"><table class="adm-tb"><thead><tr><th>Usuário</th><th>Questões feitas</th><th>Acertos</th><th>Respostas (total)</th><th>Últimos 7 dias</th><th>Último acesso</th></tr></thead><tbody>`
+    + U.map(u=>`<tr><td><b>${escH(u.nome)}</b></td><td>${u.n}</td><td>${u.n ? `${u.ok} (${pc(u.ok,u.n)}%)` : "—"}</td><td>${u.tent}</td><td>${u.sem}</td><td>${admQuando(u.acesso)}</td></tr>`).join("")
+    + `</tbody></table></div>
+    <p class="perf-note">Questões feitas: cada questão conta uma vez; acerto pela <b>última</b> resposta dada. Respostas (total): todas as tentativas, inclusive refeitas. Último acesso: o mais recente entre login, uso do app e última resposta.</p>`;
+  U.forEach(u=>{
+    const dk = Object.keys(u.dias).sort().reverse(), P = Object.values(u.pts).sort((a,b)=>a.p-b.p), mxd = Math.max(1, ...dk.map(k=>u.dias[k].n));
+    h += `<details class="adm-u" data-u="${escH(u.nome)}"${ADMOPEN.has(u.nome) ? " open" : ""}><summary><b>${escH(u.nome)}</b><span>${u.n} feitas · ${u.n ? pc(u.ok,u.n) + "% de acerto" : "sem respostas"} · último acesso ${admQuando(u.acesso)}${u.login ? " · último login " + admQuando(u.login) : ""}</span></summary><div class="in2">`;
+    if (!u.n) { h += `<p class="perf-note">Nenhuma resposta salva na conta ainda.</p></div></details>`; return; }
+    h += `<h4>Atividade por dia (últimos 30 dias)</h4>` + admDiasChart(u.dias);
+    h += dk.length ? `<details class="htb"><summary>Todos os dias com atividade (${dk.length})</summary><div class="adm-scroll"><table class="adm-tb"><thead><tr><th>Dia</th><th>Respostas</th><th>Questões</th><th>Certas</th><th>Acerto</th></tr></thead><tbody>`
+      + dk.map(k=>{ const D = u.dias[k], [a,m,d] = k.split("-"); return `<tr><td><span class="adm-bar" style="width:${Math.max(3, Math.round(60*D.n/mxd))}px"></span>${d}/${m}/${a}</td><td>${D.n}</td><td>${D.q.size}</td><td>${D.ok}</td><td>${pc(D.ok,D.n)}%</td></tr>`; }).join("")
+      + `</tbody></table></div></details>` : `<p class="perf-note">Sem respostas com data (só respostas antigas, de antes do diário).</p>`;
+    h += `<h4>Desempenho por ponto</h4><div class="adm-scroll"><table class="adm-tb"><thead><tr><th>Ponto</th><th>Feitas</th><th>Certas</th><th>Acerto</th></tr></thead><tbody>`
+      + P.map(x=>`<tr><td class="l">${escH(ptName(x.p))}</td><td>${x.n}</td><td>${x.ok}</td><td>${pc(x.ok,x.n)}%</td></tr>`).join("") + `</tbody></table></div></div></details>`;
+  });
+  o.innerHTML = h;
+}
+(function(){
+  const o = document.getElementById("aview");
+  o.addEventListener("click", e=>{ if (e.target.id === "adm-ref" || e.target.id === "adm-retry") { ADMERR = ""; ADMT = 0; if (e.target.id === "adm-retry") ADM = null; admLoad(); renderAView(); } });
+  o.addEventListener("toggle", e=>{ const d = e.target; if (d.matches && d.matches("details.adm-u")) { if (d.open) ADMOPEN.add(d.dataset.u); else ADMOPEN.delete(d.dataset.u); } }, true);
 })();
 document.querySelector(".tabs").addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
 (function(){ const d = document.getElementById("rz"), b = document.getElementById("rz-btn"); b.addEventListener("click", ()=>{ d.open = !d.open; }); d.addEventListener("toggle", ()=>b.setAttribute("aria-expanded", String(d.open))); })();
@@ -1674,7 +1777,9 @@ async function supabaseAPI(){
     async setProg(uid, estado){ const {data, error} = await sb.from("progresso").upsert({user_id: uid, estado}).select("atualizado").single(); if (error) throw error; return data.atualizado; },
     async repAdd(r){ const {error} = await sb.from("reportes").insert(r); if (error) throw error; },
     async repList(){ const {data, error} = await sb.from("reportes").select("*").order("criado", {ascending: false}).limit(1000); if (error) throw error; return data || []; },
-    async repUpd(id, patch){ const {error} = await sb.from("reportes").update(patch).eq("id", id); if (error) throw error; }
+    async repUpd(id, patch){ const {error} = await sb.from("reportes").update(patch).eq("id", id); if (error) throw error; },
+    /* painel do administrador: função admin_painel (seção 6 do supabase.sql) — o servidor só responde ao getulio, e só leitura */
+    async admin(){ const {data, error} = await sb.rpc("admin_painel"); if (error) throw error; return data || []; }
   };
 }
 
@@ -1693,7 +1798,12 @@ function mockAPI(){
     async setProg(uid, estado){ const at = new Date().toISOString() + Math.random().toString(36).slice(2, 6); ls("mock-db-" + uid, {estado, atualizado: at}); return at; },
     async repAdd(r){ if (CFG.mockSemTabela) throw new Error("relation reportes does not exist"); const a = ls("mock-reportes") || []; a.push(Object.assign({id: a.length + 1, criado: new Date().toISOString(), status: "aberto"}, r)); ls("mock-reportes", a); },
     async repList(){ if (CFG.mockSemTabela) throw new Error("relation reportes does not exist"); return (ls("mock-reportes") || []).slice().reverse(); },
-    async repUpd(id, patch){ ls("mock-reportes", (ls("mock-reportes") || []).map(r => r.id === id ? Object.assign(r, patch) : r)); }
+    async repUpd(id, patch){ ls("mock-reportes", (ls("mock-reportes") || []).map(r => r.id === id ? Object.assign(r, patch) : r)); },
+    async admin(){
+      const s = ls("mock-sessao"); if (!s || s.email !== toEmail("getulio")) throw Object.assign(new Error("acesso restrito ao administrador"), {code: "42501"});
+      if (CFG.mockSemAdmin) throw Object.assign(new Error("Could not find the function public.admin_painel"), {code: "PGRST202"});
+      return Object.keys(USERS).sort().map(u => { const r = ls("mock-db-mock-" + u); return {nome: u, ultimo_login: u === "getulio" ? new Date().toISOString() : null, ultimo_uso: null, atualizado: r ? r.atualizado.slice(0, 24) : null, estado: r ? r.estado : {}}; });
+    }
   };
 }
 
@@ -1860,6 +1970,9 @@ async function enter(u){
   $("#senha").onclick = () => trocarSenha(user);
   $("#sair").onclick = async () => { try { await Promise.race([sync.flush(), new Promise(r => setTimeout(r, 4000))]); } catch(e) {} await API.signOut(); location.replace(location.pathname); };
   window.REPORTES = makeReportes(u, NOMES[user] || nice(u.email));
+  /* aba Admin: só aparece no login getulio. Quem protege os dados é o servidor (função admin_painel recusa os outros). */
+  if (user === "getulio" && API.admin) window.APP.admin = () => API.admin().then(rows => rows.map(r => Object.assign({}, r, {apelido: NOMES[r.nome] || nice(r.nome)})));
+  else delete window.APP.admin;
   BOOT(Q, u.id, sync);
 }
 
