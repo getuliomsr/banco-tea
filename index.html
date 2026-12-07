@@ -198,9 +198,6 @@ figure.qimg figcaption{font-size:12.5px;color:var(--muted)}
 .lb .zoom{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));background:#fff;color:#111;border:0;border-radius:4px;font:600 13px var(--f-ui);padding:9px 12px;cursor:pointer}
 .nextbar{display:flex;justify-content:flex-end;margin-top:12px}
 .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:6px}
-.foot{color:var(--muted);font-size:13px;margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
-.foot p{margin:0 0 6px}
-.foot b{font-weight:500;color:var(--ink)}
 .perf-btn{margin-left:auto;font-family:var(--f-ui);padding:6px 10px}
 .perf{position:fixed;inset:0;z-index:47;background:var(--bg);overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .perf .in{max-width:760px;margin:0 auto}
@@ -493,8 +490,6 @@ a.bib-cap:hover .t{color:var(--accent)}
     <button class="btn" id="btn-reset-f" hidden>Apagar respostas deste filtro</button>
     <span id="reset-f-confirm" class="hint" hidden></span>
   </div>
-
-  <footer class="foot" id="foot"></footer>
 </div>
 
 <script>
@@ -737,7 +732,7 @@ function renderCont(){
   const nx = nextOpen(last);
   if (!n) { el.innerHTML = `<span class="hint">Comece pela questão 1 ou escolha uma área abaixo.</span>`; return; }
   el.innerHTML = nx == null ? `<span class="hint">Você já passou por todas as questões deste filtro.</span>`
-    : `<button class="btn primary" id="btn-cont">Continuar de onde parei → questão ${filtered().indexOf(nx)+1}</button><span class="hint">Abre a próxima não respondida, respeitando os filtros.</span>`;
+    : `<button class="btn primary" id="btn-cont">Continuar de onde parei → questão ${filtered().indexOf(nx)+1}</button>`;
 }
 
 function renderGrid(ids){
@@ -856,8 +851,7 @@ function openPerf(){
     const S2 = A.subs[s] || (A.subs[s] = {n:0, r:0, ok:0}); S2.n++; if (answered(i)) { S2.r++; if (rec(i).pick===q.a) S2.ok++; } }); });
   const bar = (r, ok) => { if (!r) return `<div class="perf-bar"></div><div class="perf-pct">—</div>`; const p = Math.round(100*ok/r);
     return `<div class="perf-bar ${p<50?"low":p<70?"mid":""}"><i style="width:${p}%"></i></div><div class="perf-pct">${p}% (${ok}/${r})</div>`; };
-  let h = `<div class="in"><div class="perf-h"><h2>Desempenho por área</h2><button class="btn" id="perf-x">Fechar ✕</button></div>
-    <p class="perf-note">Por ano de especialização e ponto do programa da SBA. A coluna do meio mostra respondidas/total. Toque num ponto para filtrar as questões dele.</p>`;
+  let h = `<div class="in"><div class="perf-h"><h2>Desempenho por área</h2><button class="btn" id="perf-x">Fechar ✕</button></div>`;
   Object.keys(agg).sort((a,b)=>a.localeCompare(b,"pt",{numeric:true})).forEach(a=>{ const A = agg[a];
     h += `<div class="perf-me"><div class="perf-row head"><span class="nm">${a}</span><span class="ct">${A.r}/${A.n}</span><span>${bar(A.r,A.ok)}</span></div>`;
     Object.keys(A.subs).sort((x,y)=>x.localeCompare(y,"pt",{numeric:true})).forEach(s=>{ const S2 = A.subs[s];
@@ -933,8 +927,7 @@ function openHist(){
   const dl = (a, b) => { if (a == null || b == null) return ""; const d = b - a; return d > 0 ? `<span class="up">▲ ${d}</span>` : d < 0 ? `<span class="dn">▼ ${-d}</span>` : `<span class="eq">=</span>`; };
   const att = P.filter(x=>x.bad.length && x.n >= 3 && pc(x.l, x.n) < 70).sort((a,b)=>pc(a.l,a.n)-pc(b.l,b.n) || b.bad.length-a.bad.length).slice(0, 10);
   const allBad = att.reduce((s,x)=>s.concat(x.bad), []);
-  let h = `<div class="in"><div class="perf-h"><h2>Meu histórico</h2><button class="btn" id="perf-x">Fechar ✕</button></div>
-    <p class="perf-note">Diário permanente: guarda cada resposta que você deu, com a data, e <b>não é apagado</b> pelos botões “Apagar respostas”. Conta só quando você responde (ver o gabarito sem responder não entra).${D.und ? ` As ${D.und} respostas dadas antes do diário existir entram como 1ª tentativa, mas sem data (fora do gráfico semanal).` : ""}</p>`;
+  let h = `<div class="in"><div class="perf-h"><h2>Meu histórico</h2><button class="btn" id="perf-x">Fechar ✕</button></div>`;
   if (!D.tot) { h += `<div class="empty">Nenhuma resposta ainda. Responda algumas questões e volte aqui.</div></div>`; }
   else {
     h += `<div class="hist-tiles">
@@ -946,15 +939,13 @@ function openHist(){
     h += `<h3 class="hist-h">Pontos de atenção</h3>`;
     if (!att.length) h += `<p class="perf-note">Nenhum ponto abaixo de 70% na última tentativa (com pelo menos 3 questões feitas). Bom sinal.</p>`;
     else {
-      h += `<p class="perf-note">Pontos com menos de 70% de acerto na <b>última</b> tentativa (mín. 3 questões feitas), do pior para o melhor. “Treinar estas” abre só as questões que você errou da última vez e as libera para responder de novo (a resposta antiga continua no diário).</p>
-        <div class="att-all"><button class="btn primary tr-go" type="button" data-k="all">Treinar todas (${allBad.length})</button></div>`;
+      h += `<div class="att-all"><button class="btn primary tr-go" type="button" data-k="all">Treinar todas (${allBad.length})</button></div>`;
       h += att.map((x,k)=>`<div class="att"><div class="att-t"><b>${escH(ptName(x.p))}</b><span>${pc(x.l,x.n)}% na última tentativa · ${x.bad.length} ${x.bad.length===1?"errada":"erradas"} de ${x.n}</span></div><button class="btn tr-go" type="button" data-k="${k}">Treinar estas (${x.bad.length})</button></div>`).join("");
     }
     h += `<h3 class="hist-h">Primeira × última tentativa por ponto</h3>
-      <p class="perf-note">Para cada questão feita, compara a primeira resposta com a mais recente. Se a última for melhor, você aprendeu com os comentários; igual ou pior, vale revisar o resumo.</p>
       <div class="hist-scroll"><table class="hist-tb pts"><thead><tr><th>Ponto</th><th>Feitas</th><th>Refeitas</th><th>1ª</th><th>Última</th><th>Δ</th></tr></thead><tbody>`
       + P.map(x=>`<tr><td>${escH(ptName(x.p))}</td><td>${x.n}</td><td>${x.redo}</td><td>${pc(x.f,x.n)}%</td><td>${pc(x.l,x.n)}%</td><td>${dl(pc(x.f,x.n), pc(x.l,x.n))}</td></tr>`).join("")
-      + `</tbody></table></div><p class="perf-note">Δ = diferença em pontos percentuais entre a última e a 1ª tentativa.</p></div>`;
+      + `</tbody></table></div></div>`;
   }
   const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Meu histórico"); o.innerHTML = h;
   const close = () => { o.remove(); document.body.classList.remove("noscroll"); };
@@ -1015,7 +1006,6 @@ function openReps(){
     const list = REPS.filter(r=>repTab==="todos" || (repTab==="resolvido" ? r.status==="resolvido" : repTab==="raso" ? r.status!=="resolvido" && isRaso(r) : r.status!=="resolvido" && !isRaso(r)));
     const nA = REPS.filter(r=>r.status!=="resolvido" && !isRaso(r)).length, nS = REPS.filter(r=>r.status!=="resolvido" && isRaso(r)).length, nR = REPS.filter(r=>r.status==="resolvido").length;
     let h = `<div class="in"><div class="perf-h"><h2>Reportes de erro</h2><button class="btn" id="perf-x">Fechar ✕</button></div>
-      <p class="perf-note">Erros apontados ${REP.local ? "neste navegador" : "pelos usuários"} nas questões e nos resumos. Use “Ir para a questão” para conferir e “Marcar como resolvido” depois de corrigir. “Copiar abertos” gera um texto para colar numa conversa com o Claude.</p>
       <div class="rep-tabs"><button class="chip" data-t="aberto" aria-pressed="${repTab==="aberto"}">Abertos <span class="src">${nA}</span></button><button class="chip" data-t="raso" aria-pressed="${repTab==="raso"}">Comentários rasos <span class="src">${nS}</span></button><button class="chip" data-t="resolvido" aria-pressed="${repTab==="resolvido"}">Resolvidos <span class="src">${nR}</span></button><button class="chip" data-t="todos" aria-pressed="${repTab==="todos"}">Todos</button><button class="btn" id="rep-copy" type="button" style="margin-left:auto">Copiar abertos</button><span class="hint" id="rep-cm"></span></div>`;
     if (!list.length) h += `<div class="empty">Nenhum reporte aqui.</div>`;
     list.forEach(r=>{ const qi = IDX[r.qid]; const dt = r.criado ? new Date(r.criado).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}) : "";
@@ -1339,7 +1329,7 @@ function renderBView(){
     o.querySelector("#bib-q").value = BIBQ;
   }
   o.querySelector("#bib-n").textContent = ws.length ? (tot ? `${tot} ${tot>1?"capítulos encontrados":"capítulo encontrado"}` : "Nenhum capítulo com esse título.")
-    : `${BIB.length} livros · ${BIB.reduce((n,l)=>n+l.caps.length,0)} capítulos em PDF. Toque no capítulo para abrir numa nova aba. Acervo para estudo pessoal dos usuários do banco: não repasse os arquivos.`;
+    : "";
   o.querySelector("#bib-l").innerHTML = books;
 }
 (function(){
@@ -1404,12 +1394,11 @@ function renderAView(){
   if (!ADM || Date.now() - ADMT > 5*60e3) { if (!ADMERR) admLoad(); }
   if (!ADM) { o.innerHTML = ADMERR ? `<div class="empty">${escH(ADMERR)} <button class="btn" type="button" id="adm-retry">Tentar de novo</button></div>` : `<div class="loading" style="padding:24px 0">Carregando o painel…</div>`; return; }
   const U = ADM.map(admUser);
-  let h = `<div class="adm-top"><span>Painel do administrador · só leitura · visível só para você. Atualizado às ${new Date(ADMT).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}.</span><button class="btn" type="button" id="adm-ref">Atualizar</button></div>`;
+  let h = `<div class="adm-top"><span>Atualizado às ${new Date(ADMT).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}.</span><button class="btn" type="button" id="adm-ref">Atualizar</button></div>`;
   if (ADMERR) h += `<p class="perf-note">${escH(ADMERR)}</p>`;
   h += `<div class="adm-scroll"><table class="adm-tb"><thead><tr><th>Usuário</th><th>Questões feitas</th><th>Acertos</th><th>Respostas (total)</th><th>Últimos 7 dias</th><th>Último acesso</th></tr></thead><tbody>`
     + U.map(u=>`<tr><td><b>${escH(u.nome)}</b></td><td>${u.n}</td><td>${u.n ? `${u.ok} (${pc(u.ok,u.n)}%)` : "—"}</td><td>${u.tent}</td><td>${u.sem}</td><td>${admQuando(u.acesso)}</td></tr>`).join("")
-    + `</tbody></table></div>
-    <p class="perf-note">Questões feitas: cada questão conta uma vez; acerto pela <b>última</b> resposta dada. Respostas (total): todas as tentativas, inclusive refeitas. Último acesso: o mais recente entre login, uso do app e última resposta.</p>`;
+    + `</tbody></table></div>`;
   U.forEach(u=>{
     const dk = Object.keys(u.dias).sort().reverse(), P = Object.values(u.pts).sort((a,b)=>a.p-b.p), mxd = Math.max(1, ...dk.map(k=>u.dias[k].n));
     h += `<details class="adm-u" data-u="${escH(u.nome)}"${ADMOPEN.has(u.nome) ? " open" : ""}><summary><b>${escH(u.nome)}</b><span>${u.n} feitas · ${u.n ? pc(u.ok,u.n) + "% de acerto" : "sem respostas"} · último acesso ${admQuando(u.acesso)}${u.login ? " · último login " + admQuando(u.login) : ""}</span></summary><div class="in2">`;
@@ -1631,8 +1620,6 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
     box.append(head, sub);
   });
   Object.keys(grp).forEach(me=>{ grp[me]._h.querySelector(".nme").textContent = `${ME_NOME[me]} · ${nRz[me]} ${nRz[me]===1?"resumo":"resumos"}`; });
-  const fontes = [...new Set(Q.map(q=>q.rb||"Miller's Anesthesia, 10ª ed."))];
-  document.getElementById("foot").innerHTML = `<p><b>Fontes:</b> ${fontes.join(" · ")}.</p>`;
 })();
 
 /* ---------- busca em todos os resumos ---------- */
