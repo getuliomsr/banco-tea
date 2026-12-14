@@ -250,6 +250,11 @@ figure.qimg figcaption{font-size:12.5px;color:var(--muted)}
 .rep-form select,.rep-form textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;box-sizing:border-box}
 .rep-form textarea{min-height:84px;resize:vertical}
 .rep-form .rep-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qcnt{margin:10px 0 0;font:400 11.5px/1.3 var(--f-ui);color:var(--muted);text-align:right}
+.qcnt:empty{display:none}
+#nt-btn{gap:2px}
+#nt-btn .rep-n{background:var(--bad)}
+.nt-new{display:inline-block;padding:0 6px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:17px;margin-right:6px}
 .rep-n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--mid);color:#fff;font-size:11.5px;line-height:18px;text-align:center;margin-left:4px}
 .rep-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .rep-item{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:10px;font-family:var(--f-ui);font-size:14px}
@@ -425,7 +430,7 @@ a.bib-cap:hover .t{color:var(--accent)}
     <div class="hrow"><h1>Banco de Questões <span class="eyebrow">TEA · TSA</span></h1><button class="tbtn" id="theme-btn" type="button" aria-label="Alternar modo claro/escuro" title="Modo claro/escuro"></button></div>
     <div class="acct" id="acct"></div>
     <nav class="nav" aria-label="Seções">
-      <button type="button" id="rz-btn" aria-expanded="false" aria-controls="rz">Resumos</button><button type="button" id="perf-btn">Desempenho</button><button type="button" id="hist-btn">Histórico</button><button type="button" id="rep-btn">Reportes</button>
+      <button type="button" id="rz-btn" aria-expanded="false" aria-controls="rz">Resumos</button><button type="button" id="perf-btn">Desempenho</button><button type="button" id="hist-btn">Histórico</button><button type="button" id="rep-btn">Reportes</button><button type="button" id="nt-btn" hidden aria-label="Notificações" title="Notificações: seus reportes resolvidos"><svg class="bell" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.5A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.5L18 12.6V9a6 6 0 0 0-6-6zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0z" fill="currentColor"/></svg></button>
     </nav>
     <details class="rz" id="rz"><summary>Resumos <span class="src" id="rz-n"></span></summary><div class="rzs"><input id="rzq" type="search" placeholder="Buscar em todos os resumos (ex.: Aldrete, cloroprocaína)" autocomplete="off" spellcheck="false" aria-label="Buscar em todos os resumos"><div class="rzs-n" id="rzs-n" hidden></div><div class="rzs-res" id="rzs-res"></div></div><div class="rz-grid" id="rz-links"></div></details>
   </header>
@@ -673,6 +678,7 @@ function fbHTML(i){
   }).join("");
   h += (q.k?`<div class="key"><b>Conceito-chave.</b> ${q.k}</div>`:"") + `<p class="ref">Referência: ${q.rb||"Miller's Anesthesia, 10ª ed."} — ${q.r}</p>` + `<button class="raso" type="button" data-q="${i}" aria-pressed="${!!rasoOf(q.id)}">${rasoOf(q.id) ? "✓ Revisão do comentário pedida" : "Comentário raso? Pedir revisão"}</button>`;
   if (q.rs && q.rs.length) h += `<div class="rs-box"><span class="rs-lab">Revisar no resumo:</span> ${q.rs.map(r=>`<button class="rs-open" data-f="${r[0]}" data-s="${r[1]}">${r[2]}</button>`).join(" · ")}</div>`;
+  h += `<p class="qcnt" data-q="${i}">${cntTxt(i)}</p>`;
   h += fimOn() ? `</div>` : `<div class="nextbar"><button class="btn primary next-open" data-q="${i}">Próxima não respondida →</button></div></div>`;
   return h;
 }
@@ -982,7 +988,48 @@ const rasoOf = qid => REPS.find(r=>r.qid===qid && isRaso(r) && r.status!=="resol
 function repOpenFor(qid){ return REPS.some(r=>r.qid===qid && r.status!=="resolvido" && !isRaso(r)); }
 function paintRaso(){ document.querySelectorAll(".raso").forEach(b=>{ const on = !!rasoOf(Q[+b.dataset.q].id); b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "✓ Revisão do comentário pedida" : "Comentário raso? Pedir revisão"; }); }
 function paintRepBtn(){ const b = document.getElementById("rep-btn"); if (!b) return; const n = REPS.filter(r=>r.status!=="resolvido" && !isRaso(r)).length; b.innerHTML = "Reportes" + (n ? `<span class="rep-n">${n}</span>` : ""); }
-async function loadReps(){ try { REPS = (await REP.list()) || []; } catch(e) { REPS = []; } paintRepBtn();
+/* ---------- Notificações (só no app com login): os reportes DESTE usuário que foram resolvidos.
+   S._nv = momento (ms) em que ele abriu as notificações pela última vez; vai com o progresso da conta. ---------- */
+const ME = window.REPORTES && typeof UID !== "undefined" ? UID : null;
+const mineRes = () => ME ? REPS.filter(r=>r.user_id===ME && r.status==="resolvido").sort((a,b)=>(Date.parse(b.resolvido_em)||0)-(Date.parse(a.resolvido_em)||0)) : [];
+const ntBase = () => +S._nv || (Date.now() - 7*864e5);   /* primeira vez: só as resolvidas na última semana contam como novas */
+const ntNew = r => (Date.parse(r.resolvido_em)||0) > ntBase();
+function paintNt(){ const b = document.getElementById("nt-btn"); if (!b || !ME) return; b.hidden = false; const n = mineRes().filter(ntNew).length;
+  const o = b.querySelector(".rep-n"); if (o) o.remove(); if (n) b.insertAdjacentHTML("beforeend", `<span class="rep-n">${n}</span>`);
+  b.title = n ? `${n} ${n===1?"reporte seu foi resolvido":"reportes seus foram resolvidos"}` : "Notificações: seus reportes resolvidos"; }
+function openNt(){
+  const old = document.querySelector(".perf"); if (old) old.remove();
+  const list = mineRes(), novos = new Set(list.filter(ntNew).map(r=>r.id)), qs = [...new Set(list.map(r=>r.qid).filter(k=>IDX[k]!=null))];
+  let h = `<div class="in"><div class="perf-h"><h2>Notificações</h2><button class="btn" id="perf-x">Fechar ✕</button></div>`;
+  if (!list.length) h += `<div class="empty">Nenhum reporte seu foi resolvido ainda.</div>`;
+  else {
+    h += `<div class="rep-tabs"><span class="hint">Seus reportes resolvidos: ${list.length}${novos.size?` · ${novos.size} ${novos.size===1?"novo":"novos"}`:""}</span>${qs.length?`<button class="btn primary" id="nt-lista" type="button" style="margin-left:auto">Ver as questões na lista (${qs.length})</button>`:""}</div>`;
+    list.forEach(r=>{ const qi = IDX[r.qid]; const dt = r.resolvido_em ? new Date(r.resolvido_em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}) : "";
+      h += `<div class="rep-item"><div class="rep-meta">${novos.has(r.id)?`<span class="nt-new">Novo</span>`:""}<b>${r.qid==="rz"?"Resumo":qi!=null?"Questão "+(qi+1):"Código "+escH(r.qid)}</b> · ${escH(r.tipo)} · resolvido em ${dt}</div>
+        <div class="rep-txt">${escH(r.texto)}</div>${r.resposta?`<div class="rep-trecho"><b>Resposta:</b> ${escH(r.resposta)}</div>`:""}
+        <div class="rep-act">${qi!=null?`<button class="btn" data-go="${qi}">Ir para a questão</button>`:""}${r.qid==="rz"&&/\[([^\]#]+)(#[^\]]*)?\]$/.test(r.trecho||"")?`<button class="btn" data-rz="${escH((r.trecho.match(/\[([^\]]+)\]$/)||[])[1])}">Abrir o resumo</button>`:""}</div></div>`; });
+  }
+  const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Notificações"); o.innerHTML = h + `</div>`;
+  const close = ()=>{ o.remove(); document.body.classList.remove("noscroll"); };
+  o.addEventListener("click", e=>{
+    if (e.target.closest("#perf-x")) { close(); return; }
+    const g = e.target.closest("[data-go]"); if (g) { close(); goTo(+g.dataset.go); return; }
+    const z = e.target.closest("[data-rz]"); if (z) { close(); const [zf, zs] = z.dataset.rz.split("#"); openFull(zf, zs||""); return; }
+    if (e.target.closest("#nt-lista")) { close(); setTab("q", true); F = Object.assign(F, F0(), {tr: {n: "seus reportes resolvidos", ids: qs.slice()}}); saveF(); page = 0; renderList(true); }
+  });
+  document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
+  S._nv = Date.now(); save(); paintNt();
+}
+document.getElementById("nt-btn").addEventListener("click", openNt);
+/* ---------- Quantas vezes cada questão já foi resolvida (todos os usuários) ----------
+   Os outros usuários vêm da função contagem_respostas (seção 7 do supabase.sql: só números, sem nomes); as suas
+   respostas vêm do seu próprio diário (S._h), na hora. Sem a função (ou fora do app), a linha não aparece. */
+let CNT = null;
+function cntTxt(i){ if (!CNT) return ""; const k = Q[i].id, n = (CNT[k]||0) + ((S._h && S._h[k]) ? S._h[k].length : 0); return n ? `Resolvida ${n} ${n===1?"vez":"vezes"}` : ""; }
+function loadCnt(){ if (!window.APP || !window.APP.contagem) return; window.APP.contagem().then(c=>{ CNT = c || {}; document.querySelectorAll(".qcnt").forEach(p=>{ p.textContent = cntTxt(+p.dataset.q); }); }).catch(()=>{}); }
+setTimeout(loadCnt, 0);
+setInterval(()=>{ if (document.visibilityState === "visible") { loadCnt(); loadReps(); } }, 5*60000);
+async function loadReps(){ try { REPS = (await REP.list()) || []; } catch(e) { REPS = []; } paintRepBtn(); paintNt();
   document.querySelectorAll(".rep-q").forEach(b=>{ const q = Q[+b.dataset.q]; const has = repOpenFor(q.id); const dot = b.querySelector(".rep-dot"); if (has && !dot) b.insertAdjacentHTML("afterbegin",'<span class="rep-dot" title="Há reporte aberto"></span>'); if (!has && dot) dot.remove(); }); paintRaso(); }
 const plain = h => { const d = document.createElement("div"); d.innerHTML = h; return (d.textContent || "").replace(/\s+/g," ").trim(); };
 const escH = t => String(t==null?"":t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1044,7 +1091,7 @@ let armed = false;
 document.getElementById("btn-reset").addEventListener("click", ()=>{
   const m = document.getElementById("reset-confirm");
   if (!armed) { armed = true; m.hidden = false; setTimeout(()=>{ armed=false; m.hidden=true; }, 4000); return; }
-  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (S[k] && S[k].m) keep[k] = {m:1}; }); if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; if (S._f) keep._f = S._f; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
+  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (S[k] && S[k].m) keep[k] = {m:1}; }); if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; if (S._f) keep._f = S._f; if (S._nv) keep._nv = S._nv; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
 });
 
 let armedF = false;
@@ -1770,7 +1817,9 @@ async function supabaseAPI(){
     async repList(){ const {data, error} = await sb.from("reportes").select("*").order("criado", {ascending: false}).limit(1000); if (error) throw error; return data || []; },
     async repUpd(id, patch){ const {error} = await sb.from("reportes").update(patch).eq("id", id); if (error) throw error; },
     /* painel do administrador: função admin_painel (seção 6 do supabase.sql) — o servidor só responde ao getulio, e só leitura */
-    async admin(){ const {data, error} = await sb.rpc("admin_painel"); if (error) throw error; return data || []; }
+    async admin(){ const {data, error} = await sb.rpc("admin_painel"); if (error) throw error; return data || []; },
+    /* quantas vezes cada questão foi resolvida pelos OUTROS usuários (seção 7 do supabase.sql; só números) */
+    async contagem(){ const {data, error} = await sb.rpc("contagem_respostas"); if (error) throw error; const o = {}; (data || []).forEach(r => { o[r.qid] = r.n; }); return o; }
   };
 }
 
@@ -1787,9 +1836,15 @@ function mockAPI(){
     async sign(paths){ const o = {}; paths.forEach(p => o[p] = new URL("conteudo/" + p, location.href).href); return o; },
     async getProg(uid){ return ls("mock-db-" + uid); },
     async setProg(uid, estado){ const at = new Date().toISOString() + Math.random().toString(36).slice(2, 6); ls("mock-db-" + uid, {estado, atualizado: at}); return at; },
-    async repAdd(r){ if (CFG.mockSemTabela) throw new Error("relation reportes does not exist"); const a = ls("mock-reportes") || []; a.push(Object.assign({id: a.length + 1, criado: new Date().toISOString(), status: "aberto"}, r)); ls("mock-reportes", a); },
+    async repAdd(r){ if (CFG.mockSemTabela) throw new Error("relation reportes does not exist"); const a = ls("mock-reportes") || []; a.push(Object.assign({id: a.length + 1, criado: new Date().toISOString(), status: "aberto", user_id: (ls("mock-sessao") || {}).id}, r)); ls("mock-reportes", a); },
     async repList(){ if (CFG.mockSemTabela) throw new Error("relation reportes does not exist"); return (ls("mock-reportes") || []).slice().reverse(); },
     async repUpd(id, patch){ ls("mock-reportes", (ls("mock-reportes") || []).map(r => r.id === id ? Object.assign(r, patch) : r)); },
+    async contagem(){
+      if (CFG.mockSemContagem) throw Object.assign(new Error("Could not find the function public.contagem_respostas"), {code: "PGRST202"});
+      const s = ls("mock-sessao") || {}, o = {};
+      Object.keys(USERS).forEach(u => { if ("mock-" + u === s.id) return; const h = ((ls("mock-db-mock-" + u) || {}).estado || {})._h || {}; Object.entries(h).forEach(([k, a]) => { if (Array.isArray(a)) o[k] = (o[k] || 0) + a.length; }); });
+      return o;
+    },
     async admin(){
       const s = ls("mock-sessao"); if (!s || s.email !== toEmail("getulio")) throw Object.assign(new Error("acesso restrito ao administrador"), {code: "42501"});
       if (CFG.mockSemAdmin) throw Object.assign(new Error("Could not find the function public.admin_painel"), {code: "PGRST202"});
@@ -1830,7 +1885,7 @@ function resumoURL(f){
 /* Biblioteca: catálogo dos livros (livros.json) e links assinados (24 h) para os PDFs dos capítulos */
 function livros(){ return API.text("livros.json").then(JSON.parse); }
 function assinar(paths){ return API.sign(paths); }
-window.APP = {resumo, resumoURL, livros, assinar};
+window.APP = {resumo, resumoURL, livros, assinar, contagem: () => API.contagem()};
 
 /* ---------- sincronização ---------- */
 function setStatus(kind){
@@ -1849,6 +1904,7 @@ function merge(local, remote){
         o[q] = [...m.values()].sort((x, y) => x[0] - y[0]); }));
       out._h = o; return; }
     if (k === "_hs") { out._hs = 1; return; }
+    if (k === "_nv") { out._nv = Math.max(+local._nv || 0, +(remote||{})._nv || 0); return; }   /* notificações vistas: vale a mais recente */
     if (k === "_f") {   /* filtros criados: junta os dois lados; em cada filtro vale a versão mudada por último (u) */
       const o = Object.assign({}, (remote||{})._f || {});
       Object.entries(local._f || {}).forEach(([id, v]) => { if (!o[id] || (v && +v.u > +o[id].u)) o[id] = v; });
