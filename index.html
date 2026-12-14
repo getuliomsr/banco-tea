@@ -254,6 +254,8 @@ figure.qimg figcaption{font-size:12.5px;color:var(--muted)}
 .qcnt:empty{display:none}
 #nt-btn{gap:2px}
 #nt-btn .rep-n{background:var(--bad)}
+.nt-ck{width:16px;height:16px;margin:0 8px 0 0;vertical-align:-3px;accent-color:var(--accent);cursor:pointer}
+.nt-sel{margin-top:-4px}
 .nt-new{display:inline-block;padding:0 6px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:17px;margin-right:6px}
 .rep-n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--mid);color:#fff;font-size:11.5px;line-height:18px;text-align:center;margin-left:4px}
 .rep-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
@@ -732,7 +734,7 @@ function nextOpen(from){
 function renderCont(){
   const el = document.getElementById("cont");
   const trb = document.getElementById("trbar");
-  if (trb) { trb.hidden = !F.tr; if (F.tr) trb.innerHTML = `<span><b>Treino:</b> ${escH(F.tr.n)} · ${filtered().length} questões</span><button class="btn" type="button" id="tr-x">Sair do treino</button>`; }
+  if (trb) { trb.hidden = !F.tr; if (F.tr) trb.innerHTML = `<span><b>Treino:</b> ${escH(F.tr.n)} · ${filtered().length} ${filtered().length===1?"questão":"questões"}</span><button class="btn" type="button" id="tr-x">Sair do treino</button>`; }
   const n = Q.filter((q,i)=>done(i)).length;
   const last = S._last != null && IDX[S._last] != null ? IDX[S._last] : -1;
   const nx = nextOpen(last);
@@ -1003,9 +1005,10 @@ function openNt(){
   let h = `<div class="in"><div class="perf-h"><h2>Notificações</h2><button class="btn" id="perf-x">Fechar ✕</button></div>`;
   if (!list.length) h += `<div class="empty">Nenhum reporte seu foi resolvido ainda.</div>`;
   else {
-    h += `<div class="rep-tabs"><span class="hint">Seus reportes resolvidos: ${list.length}${novos.size?` · ${novos.size} ${novos.size===1?"novo":"novos"}`:""}</span>${qs.length?`<button class="btn primary" id="nt-lista" type="button" style="margin-left:auto">Ver as questões na lista (${qs.length})</button>`:""}</div>`;
+    h += `<div class="rep-tabs"><span class="hint">Seus reportes resolvidos: ${list.length}${novos.size?` · ${novos.size} ${novos.size===1?"novo":"novos"}`:""}</span></div>`;
+    if (qs.length) h += `<div class="rep-tabs nt-sel"><button class="chip" type="button" data-sel="novos">Marcar só os novos</button><button class="chip" type="button" data-sel="todos">Marcar todos</button><button class="chip" type="button" data-sel="nenhum">Desmarcar</button><button class="btn primary" id="nt-lista" type="button" style="margin-left:auto"></button></div>`;
     list.forEach(r=>{ const qi = IDX[r.qid]; const dt = r.resolvido_em ? new Date(r.resolvido_em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}) : "";
-      h += `<div class="rep-item"><div class="rep-meta">${novos.has(r.id)?`<span class="nt-new">Novo</span>`:""}<b>${r.qid==="rz"?"Resumo":qi!=null?"Questão "+(qi+1):"Código "+escH(r.qid)}</b> · ${escH(r.tipo)} · resolvido em ${dt}</div>
+      h += `<div class="rep-item"><div class="rep-meta">${qi!=null?`<input type="checkbox" class="nt-ck" data-q="${escH(r.qid)}" data-novo="${novos.has(r.id)?1:0}" ${novos.has(r.id)?"checked":""} aria-label="Pôr esta questão na lista para refazer">`:""}${novos.has(r.id)?`<span class="nt-new">Novo</span>`:""}<b>${r.qid==="rz"?"Resumo":qi!=null?"Questão "+(qi+1):"Código "+escH(r.qid)}</b> · ${escH(r.tipo)} · resolvido em ${dt}</div>
         <div class="rep-txt">${escH(r.texto)}</div>${r.resposta?`<div class="rep-trecho"><b>Resposta:</b> ${escH(r.resposta)}</div>`:""}
         <div class="rep-act">${qi!=null?`<button class="btn" data-go="${qi}">Ir para a questão</button>`:""}${r.qid==="rz"&&/\[([^\]#]+)(#[^\]]*)?\]$/.test(r.trecho||"")?`<button class="btn" data-rz="${escH((r.trecho.match(/\[([^\]]+)\]$/)||[])[1])}">Abrir o resumo</button>`:""}</div></div>`; });
   }
@@ -1015,8 +1018,14 @@ function openNt(){
     if (e.target.closest("#perf-x")) { close(); return; }
     const g = e.target.closest("[data-go]"); if (g) { close(); goTo(+g.dataset.go); return; }
     const z = e.target.closest("[data-rz]"); if (z) { close(); const [zf, zs] = z.dataset.rz.split("#"); openFull(zf, zs||""); return; }
-    if (e.target.closest("#nt-lista")) { close(); setTab("q", true); F = Object.assign(F, F0(), {tr: {n: "seus reportes resolvidos", ids: qs.slice()}}); saveF(); page = 0; renderList(true); }
+    const sl = e.target.closest("[data-sel]"); if (sl) { o.querySelectorAll(".nt-ck").forEach(c=>{ c.checked = sl.dataset.sel === "todos" || (sl.dataset.sel === "novos" && c.dataset.novo === "1"); }); ntPaint(); return; }
+    const bl = e.target.closest("#nt-lista"); if (bl) { const ids = ntSel(); if (!ids.length) return; close(); setTab("q", true); F = Object.assign(F, F0(), {tr: {n: "reportes resolvidos", ids}}); saveF(); page = 0; renderList(true); }
   });
+  /* questões marcadas (cada questão uma vez, mesmo com mais de um reporte); começam marcados só os novos */
+  const ntSel = () => [...new Set([...o.querySelectorAll(".nt-ck:checked")].map(c=>c.dataset.q))];
+  const ntPaint = () => { const b = o.querySelector("#nt-lista"); if (!b) return; const n = ntSel().length; b.disabled = !n; b.textContent = n ? `Ver as marcadas na lista (${n})` : "Marque as questões para ver na lista"; };
+  o.addEventListener("change", e=>{ const c = e.target.closest(".nt-ck"); if (!c) return; o.querySelectorAll(`.nt-ck[data-q="${CSS.escape(c.dataset.q)}"]`).forEach(x=>{ x.checked = c.checked; }); ntPaint(); });
+  ntPaint();
   document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
   S._nv = Date.now(); save(); paintNt();
 }
