@@ -1021,14 +1021,10 @@ function openNt(){
   S._nv = Date.now(); save(); paintNt();
 }
 document.getElementById("nt-btn").addEventListener("click", openNt);
-/* ---------- Quantas vezes cada questão já foi resolvida (todos os usuários) ----------
-   Os outros usuários vêm da função contagem_respostas (seção 7 do supabase.sql: só números, sem nomes); as suas
-   respostas vêm do seu próprio diário (S._h), na hora. Sem a função (ou fora do app), a linha não aparece. */
-let CNT = null;
-function cntTxt(i){ if (!CNT) return ""; const k = Q[i].id, n = (CNT[k]||0) + ((S._h && S._h[k]) ? S._h[k].length : 0); return n ? `Resolvida ${n} ${n===1?"vez":"vezes"}` : ""; }
-function loadCnt(){ if (!window.APP || !window.APP.contagem) return; window.APP.contagem().then(c=>{ CNT = c || {}; document.querySelectorAll(".qcnt").forEach(p=>{ p.textContent = cntTxt(+p.dataset.q); }); }).catch(()=>{}); }
-setTimeout(loadCnt, 0);
-setInterval(()=>{ if (document.visibilityState === "visible") { loadCnt(); loadReps(); } }, 5*60000);
+/* ---------- Quantas vezes ESTE usuário já respondeu a questão (em qualquer lugar: lista, treinos, filtros, simulados finalizados).
+   Conta pelo diário S._h; "Ver gabarito sem responder" não conta. ---------- */
+function cntTxt(i){ const a = S._h && S._h[Q[i].id], n = a ? a.length : 0; return n ? `Você já respondeu ${n} ${n===1?"vez":"vezes"}` : ""; }
+setInterval(()=>{ if (document.visibilityState === "visible") loadReps(); }, 5*60000);
 async function loadReps(){ try { REPS = (await REP.list()) || []; } catch(e) { REPS = []; } paintRepBtn(); paintNt();
   document.querySelectorAll(".rep-q").forEach(b=>{ const q = Q[+b.dataset.q]; const has = repOpenFor(q.id); const dot = b.querySelector(".rep-dot"); if (has && !dot) b.insertAdjacentHTML("afterbegin",'<span class="rep-dot" title="Há reporte aberto"></span>'); if (!has && dot) dot.remove(); }); paintRaso(); }
 const plain = h => { const d = document.createElement("div"); d.innerHTML = h; return (d.textContent || "").replace(/\s+/g," ").trim(); };
@@ -1817,9 +1813,7 @@ async function supabaseAPI(){
     async repList(){ const {data, error} = await sb.from("reportes").select("*").order("criado", {ascending: false}).limit(1000); if (error) throw error; return data || []; },
     async repUpd(id, patch){ const {error} = await sb.from("reportes").update(patch).eq("id", id); if (error) throw error; },
     /* painel do administrador: função admin_painel (seção 6 do supabase.sql) — o servidor só responde ao getulio, e só leitura */
-    async admin(){ const {data, error} = await sb.rpc("admin_painel"); if (error) throw error; return data || []; },
-    /* quantas vezes cada questão foi resolvida pelos OUTROS usuários (seção 7 do supabase.sql; só números) */
-    async contagem(){ const {data, error} = await sb.rpc("contagem_respostas"); if (error) throw error; const o = {}; (data || []).forEach(r => { o[r.qid] = r.n; }); return o; }
+    async admin(){ const {data, error} = await sb.rpc("admin_painel"); if (error) throw error; return data || []; }
   };
 }
 
@@ -1839,12 +1833,6 @@ function mockAPI(){
     async repAdd(r){ if (CFG.mockSemTabela) throw new Error("relation reportes does not exist"); const a = ls("mock-reportes") || []; a.push(Object.assign({id: a.length + 1, criado: new Date().toISOString(), status: "aberto", user_id: (ls("mock-sessao") || {}).id}, r)); ls("mock-reportes", a); },
     async repList(){ if (CFG.mockSemTabela) throw new Error("relation reportes does not exist"); return (ls("mock-reportes") || []).slice().reverse(); },
     async repUpd(id, patch){ ls("mock-reportes", (ls("mock-reportes") || []).map(r => r.id === id ? Object.assign(r, patch) : r)); },
-    async contagem(){
-      if (CFG.mockSemContagem) throw Object.assign(new Error("Could not find the function public.contagem_respostas"), {code: "PGRST202"});
-      const s = ls("mock-sessao") || {}, o = {};
-      Object.keys(USERS).forEach(u => { if ("mock-" + u === s.id) return; const h = ((ls("mock-db-mock-" + u) || {}).estado || {})._h || {}; Object.entries(h).forEach(([k, a]) => { if (Array.isArray(a)) o[k] = (o[k] || 0) + a.length; }); });
-      return o;
-    },
     async admin(){
       const s = ls("mock-sessao"); if (!s || s.email !== toEmail("getulio")) throw Object.assign(new Error("acesso restrito ao administrador"), {code: "42501"});
       if (CFG.mockSemAdmin) throw Object.assign(new Error("Could not find the function public.admin_painel"), {code: "PGRST202"});
@@ -1885,7 +1873,7 @@ function resumoURL(f){
 /* Biblioteca: catálogo dos livros (livros.json) e links assinados (24 h) para os PDFs dos capítulos */
 function livros(){ return API.text("livros.json").then(JSON.parse); }
 function assinar(paths){ return API.sign(paths); }
-window.APP = {resumo, resumoURL, livros, assinar, contagem: () => API.contagem()};
+window.APP = {resumo, resumoURL, livros, assinar};
 
 /* ---------- sincronização ---------- */
 function setStatus(kind){
