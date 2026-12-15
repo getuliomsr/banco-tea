@@ -660,7 +660,7 @@ function paint(i){
 function fbHTML(i){
   const q = Q[i], s = rec(i);
   let v;
-  if (!answered(i)) v = `<p class="verdict neutral">${fimOn() ? "Em branco. " : ""}Gabarito: ${L[q.a]}</p>`;
+  if (!answered(i)) v = `<p class="verdict neutral">${fimOn() ? "Em branco. " : "Gabarito visto, sem resposta. "}Gabarito: ${L[q.a]}${fimOn() ? "" : ` <button class="btn ghost unsee" type="button" data-q="${i}">Responder agora</button>`}</p>`;
   else v = s.pick === q.a ? `<p class="verdict ok">Você acertou. Gabarito: ${L[q.a]}</p>` : `<p class="verdict bad">Você marcou ${L[s.pick]}. Gabarito: ${L[q.a]}</p>`;
   let h = `<div class="feedback">${v}`;
   if (q.ctx) h += `<div class="ctx"><b>Contexto.</b> ${q.ctx}</div>`;
@@ -809,11 +809,12 @@ document.getElementById("list").addEventListener("click", e=>{
   if (sm) { const i = +sm.dataset.q, s = S[id(i)] || (S[id(i)] = {}); if (s.m) delete s.m; else s.m = 1; save(); paintStar(i); refreshCell(i); updateStats(); return; }
   const rf = e.target.closest(".rep-form");
   if (rf) { if (e.target.closest(".rep-cancel")) rf.hidden = true; return; }
-  const o = e.target.closest(".opt"), x = e.target.closest(".strike"), go = e.target.closest(".btn.primary:not(.next-open)"), sk = e.target.closest(".btn.ghost"),
+  const o = e.target.closest(".opt"), x = e.target.closest(".strike"), go = e.target.closest(".btn.primary:not(.next-open)"), sk = e.target.closest(".btn.ghost:not(.unsee)"),
         nx = e.target.closest(".next-open"), tg = e.target.closest(".qtag"), zi = e.target.closest(".zoomimg");
   if (zi) { openLB(zi.dataset.src); return; }
   const ro = e.target.closest(".rs-open"); if (ro) { openRS(ro.dataset.f, ro.dataset.s); return; }
   if (tg) { const t = tg.dataset.t; setTab("q", true); F.area = areaOf(t); F.sub = [subOf(t)]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
+  const un = e.target.closest(".unsee"); if (un) { const i = +un.dataset.q, s = st(i); delete s.seen; if (AF()) AF().u = now(); save(); paint(i); refreshCell(i); updateStats(); return; }
   if (nx) { const n = nextOpen(+nx.dataset.q); if (n != null) goTo(n); else nx.replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"Não há mais questões não respondidas neste filtro."})); return; }
   if (o && !o.disabled && simOn()) {
     const i = +o.dataset.q, k = +o.dataset.k, s = st(i);
