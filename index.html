@@ -450,8 +450,9 @@ a.bib-cap:hover .t{color:var(--accent)}
 #pdfout .pq-h{font:700 10pt Arial,Helvetica,sans-serif;margin-bottom:5px}
 #pdfout .pq-h span{font-weight:400;color:#444}
 #pdfout .pq-s{margin:0 0 6px}
-#pdfout img{max-width:100%;max-height:105mm;display:block;margin:6px 0;break-inside:avoid}
-#pdfout .pq-ic{font-size:9pt;color:#444;margin:-2px 0 6px}
+#pdfout .pimg{display:block;margin:6px 0;break-inside:avoid;page-break-inside:avoid;-webkit-column-break-inside:avoid}
+#pdfout img{max-width:100%;max-height:95mm;width:auto;height:auto;display:block;margin:0 0 4px;break-inside:avoid;page-break-inside:avoid}
+#pdfout .pq-ic{font-size:9pt;color:#444;margin:0}
 #pdfout ol,#pdfout ul{margin:4px 0 6px;padding-left:0;list-style:none}
 #pdfout li{margin:2px 0;padding-left:22px;text-indent:-22px;break-inside:avoid}
 #pdfout li b{display:inline-block;width:22px;text-indent:0}
@@ -1840,7 +1841,7 @@ function pdfHTML(ids, o){
   ids.forEach((i,k)=>{
     const q = Q[i], s = rec(i);
     h += `<div class="pq"><div class="pq-h">Questão ${k+1} <span>· ${q.id} · ${escH(pdfTag(q))}</span></div><div class="pq-s">${itensS(q.s)}</div>`;
-    if (q.img) h += `<img src="${q.img}" alt="">` + (q.ic ? `<div class="pq-ic">${q.ic}</div>` : "");
+    if (q.img) h += `<div class="pimg"><img src="${q.img}" alt="">` + (q.ic ? `<div class="pq-ic">${q.ic}</div>` : "") + `</div>`;
     if (q.i) h += `<ol>` + q.i.map((it,j)=>`<li><b>${q.corr ? (j+1) + "." : R[j] + "."}</b>${it[0]}</li>`).join("") + `</ol>`;
     h += `<ul>` + q.o.map((x,j)=>`<li><b>${L[j]})</b>${x[0]}</li>`).join("") + `</ul>`;
     if (o.mine) h += `<div class="pq-me">${answered(i) ? `<b>Sua resposta: ${L[s.pick]}</b>` : s.seen ? "Sem resposta (gabarito visto)" : "Não respondida"}</div>`;
