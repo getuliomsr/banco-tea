@@ -627,7 +627,7 @@ function qHTML(i){
     <textarea name="texto" required placeholder="O que está errado ou confuso? (ex.: o enunciado cita uma tabela do livro que não aparece aqui)"></textarea>
     <div class="rep-act"><button class="btn primary rep-send" type="submit">Enviar reporte</button><button class="btn ghost rep-cancel" type="button">Cancelar</button><span class="hint rep-msg"></span></div></form>`;
   h += `<div class="qtags" id="tg${i}" hidden>` + q.g.map(t=>`<button class="qtag" data-t="${esc(t)}" title="Filtrar por este subtema">${t}</button>`).join("") + `</div>`;
-  h += `<p class="stem">${q.s}</p>`;
+  h += `<p class="stem">${itensS(q.s)}</p>`;
   if (q.img) h += `<figure class="qimg"><button class="zoomimg" data-src="${q.img}" aria-label="Ampliar imagem"><img src="${q.img}" alt="${esc(q.ic||"Imagem da questão")}" loading="lazy"></button>${q.ic?`<figcaption>${q.ic} Toque para ampliar.</figcaption>`:""}</figure>`;
   if (q.i) h += `<ol class="items${q.corr?" corr":""}">` + q.i.map((it,k)=>`<li>${q.corr?"":`<span class="rn">${R[k]}.</span>`}<span>${it[0]}</span></li>`).join("") + `</ol>`;
   h += `<ul class="opts">` + q.o.map((o,k)=>`<li class="orow"><button class="opt" id="o${i}-${k}" data-q="${i}" data-k="${k}"><span class="letter">${L[k]}</span><span class="otext">${o[0]}</span></button><button class="strike" id="x${i}-${k}" data-q="${i}" data-k="${k}" aria-pressed="false" aria-label="Riscar alternativa ${L[k]}" title="Riscar alternativa">${STRIKE_SVG}</button></li>`).join("") + `</ul>`;
@@ -658,6 +658,17 @@ function paint(i){
   sec.querySelector(".fb").innerHTML = d ? fbHTML(i) : "";
 }
 
+/* Enunciado com itens numerados na mesma linha ("… : 1- A 2- B 3- C"): quebra a linha antes de cada item, só na tela
+   (o texto guardado não muda; reporte #216). Exige a sequência 1, 2, 3… no mesmo estilo e pula o que já tem <br>. */
+function itensS(s){
+  if (!s || /<br\s*\/?>\s*\(?1\s*[-–)]/.test(s)) return s;
+  const re = /(^|[\s:?.;])(\d)\s?([-–)])\s/g, pos = []; let m, nx = 1, est = null;
+  while ((m = re.exec(s))) { if (+m[2] === nx && (est === null || m[3] === est)) { est = m[3]; pos.push(m.index + m[1].length); nx++; } }
+  if (pos.length < 3) return s;
+  let out = "", ini = 0;
+  pos.forEach(k=>{ out += s.slice(ini, k).replace(/\s+$/, "") + "<br>"; ini = k; });
+  return out + s.slice(ini);
+}
 function fbHTML(i){
   const q = Q[i], s = rec(i);
   let v;
