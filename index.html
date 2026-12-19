@@ -426,6 +426,42 @@ a.bib-cap:hover .t{color:var(--accent)}
 .an-big{font:600 40px/1 var(--f-mono);font-variant-numeric:tabular-nums;margin:2px 0 4px}
 .an-act{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
 .an-act .btn{font-family:var(--f-ui)}
+/* Exportar PDF (impressão do navegador → "Salvar como PDF"): só o #pdfout vai para o papel */
+.pdfbar{display:flex;justify-content:flex-end}
+.pdf-opt{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:14px;font-size:15px}
+.pdf-opt label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.pdf-opt input{margin-top:3px;flex:none}
+.pdf-opt .sub{margin-left:26px;display:grid;gap:8px}
+.pdf-opt .dis{opacity:.5}
+.pdf-n{margin:0 0 12px;color:var(--muted);font-size:14px}
+#pdfout{display:none}
+@media print{
+  body.printing>*:not(#pdfout){display:none!important}
+  body.printing,html:has(body.printing){background:#fff!important;overflow:visible!important;height:auto!important}
+  body.printing #pdfout{display:block}
+  @page{margin:14mm 13mm}
+}
+#pdfout{color:#111;background:#fff;font:11pt/1.42 Georgia,"Times New Roman",serif}
+#pdfout .ph{border-bottom:1.5px solid #111;padding-bottom:6px;margin-bottom:14px}
+#pdfout .ph h1{font:700 15pt Arial,Helvetica,sans-serif;margin:0 0 3px}
+#pdfout .ph p{font:9.5pt Arial,Helvetica,sans-serif;margin:0;color:#333}
+#pdfout .pq{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #bbb}
+#pdfout .pq-h{font:700 10pt Arial,Helvetica,sans-serif;margin-bottom:5px}
+#pdfout .pq-h span{font-weight:400;color:#444}
+#pdfout .pq-s{margin:0 0 6px}
+#pdfout img{max-width:100%;max-height:105mm;display:block;margin:6px 0;break-inside:avoid}
+#pdfout .pq-ic{font-size:9pt;color:#444;margin:-2px 0 6px}
+#pdfout ol,#pdfout ul{margin:4px 0 6px;padding-left:0;list-style:none}
+#pdfout li{margin:2px 0;padding-left:22px;text-indent:-22px;break-inside:avoid}
+#pdfout li b{display:inline-block;width:22px;text-indent:0}
+#pdfout .pq-me{font:9.5pt Arial,Helvetica,sans-serif;margin:4px 0}
+#pdfout .gab{margin-top:8px;padding:7px 10px;border-left:3px solid #555;background:#f4f4f4;font-size:10pt}
+#pdfout .gab p{margin:3px 0}
+#pdfout .gab .gl{font:700 10pt Arial,Helvetica,sans-serif;margin:0 0 3px}
+#pdfout .gab .t{font:700 9.5pt Arial,Helvetica,sans-serif;margin:6px 0 2px}
+#pdfout h2.gf{font:700 13pt Arial,Helvetica,sans-serif;margin:8px 0 12px;break-before:page}
+#pdfout .gq{margin:0 0 12px;break-inside:auto}
+#pdfout .gq .gab{margin-top:3px}
 </style>
 
 <div class="wrap">
@@ -453,6 +489,7 @@ a.bib-cap:hover .t{color:var(--accent)}
     </div>
     <div class="trbar" id="trbar" hidden></div>
     <div class="cont" id="cont"></div>
+    <div class="pdfbar"><button class="btn" id="btn-pdf" type="button" title="Exportar as questões desta lista em PDF">Exportar PDF</button></div>
     <details class="filt" id="filt"><summary>Temas e opções <span class="fsum" id="filt-sum"></span></summary><div class="fbody">
     <div class="frow" role="group" aria-label="Área" id="f-area"><span class="flabel">Área</span></div>
     <div class="frow" role="group" aria-label="Subtema" id="f-sub" hidden><span class="flabel">Subtema</span></div>
@@ -614,9 +651,12 @@ function renderFilters(){
   }
   document.getElementById("reshuf").hidden = F.ord !== "rand";
   document.querySelectorAll(".panel .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.g==="pp" ? String(PAGE)===c.dataset.v : c.dataset.g==="sub" && F.sub!=="all" ? F.sub.includes(c.dataset.v) : F[c.dataset.g]===c.dataset.v)));
-  const STL = {open:"não respondidas", bad:"erradas", ok:"certas", img:"com imagem", mk:"só marcadas"};
-  const act = [F.area!=="all" ? (F.sub!=="all" ? F.area + " › " + subTxt(F.sub) : F.area) : "", F.lvl!=="all" ? LV[F.lvl] : "", F.st!=="all" ? STL[F.st] : "", F.og!=="all" ? OGL(F.og) : "", F.ord==="rand" ? "ordem aleatória" : "", F.tr ? "treino: " + F.tr.n : ""].filter(Boolean);
+  const act = actList();
   const fsum = document.getElementById("filt-sum"); if (fsum) fsum.textContent = "· " + (act.length ? act.join(" · ") : "todas as questões") + " · " + PAGE + " por página";
+}
+const STL = {open:"não respondidas", bad:"erradas", ok:"certas", img:"com imagem", mk:"só marcadas"};
+function actList(){
+  return [F.area!=="all" ? (F.sub!=="all" ? F.area + " › " + subTxt(F.sub) : F.area) : "", F.lvl!=="all" ? LV[F.lvl] : "", F.st!=="all" ? STL[F.st] : "", F.og!=="all" ? OGL(F.og) : "", F.ord==="rand" ? "ordem aleatória" : "", F.tr ? "treino: " + F.tr.n : ""].filter(Boolean);
 }
 
 function qHTML(i){
@@ -855,6 +895,7 @@ document.querySelector(".panel").addEventListener("click", e=>{
   if (c && c.dataset.g === "pp") { const first = page*PAGE; PAGE = +c.dataset.v; try { localStorage.setItem(KEY + "-pp", String(PAGE)); } catch(e) {} page = Math.floor(first/PAGE); renderList(false); return; }
   if (c && c.dataset.g === "sub" && c.dataset.v !== "all") { const v = c.dataset.v, a = F.sub === "all" ? [] : F.sub.slice(), k = a.indexOf(v); if (k < 0) a.push(v); else a.splice(k, 1); F.sub = a.length ? a : "all"; if (F.ord === "rand") F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
   if (c) { F[c.dataset.g] = c.dataset.v; if (c.dataset.g === "area") F.sub = "all"; if (F.ord === "rand" && c.dataset.g !== "ord" || c.dataset.g === "ord" && c.dataset.v === "rand") F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
+  if (e.target.closest("#btn-pdf")) { openPDF(); return; }
   if (e.target.closest("#tr-x")) { F.tr = null; saveF(); page = 0; renderList(true); return; }
   if (e.target.closest("#reshuf")) { F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
   if (e.target.closest("#btn-cont")) { const last = S._last != null && IDX[S._last] != null ? IDX[S._last] : -1; const n = nextOpen(last); if (n != null) goTo(n); }
@@ -1764,6 +1805,107 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
       requestAnimationFrame(again); setTimeout(again, 350); window.addEventListener("load", ()=>setTimeout(again, 50), {once:true}); return; } }
   renderList(false);
 })();
+
+/* ---------- Exportar PDF ----------
+   Exporta a lista atual (qualquer filtro: área/ponto, erradas, só marcadas, treino, filtro criado) pela impressão do navegador
+   ("Salvar como PDF"). Opções: alternativa que a pessoa marcou, gabarito comentado, gabarito abaixo de cada questão ou no final.
+   Depois, se alguma questão exportada estava marcada (★), pergunta se quer desmarcá-las. Opções lembradas em KEY-pdf. */
+function pdfOpts(){ let o = null; try { o = JSON.parse(localStorage.getItem(KEY + "-pdf") || "null"); } catch(e) {} return Object.assign({mine: true, gab: true, fim: true}, o || {}); }
+function pdfFiltro(){
+  const f = AF();
+  if (f) return ["Filtro: " + f.n].concat(SBAD && !simOn() ? ["só erradas e em branco"] : []);
+  const a = actList(); return a.length ? a : ["todas as questões"];
+}
+function pdfTag(q){
+  const g = q.g || [], t = (q.pp && g.find(x=>new RegExp("Ponto " + q.pp + "\\b").test(x))) || g[0] || "";
+  return t.replace(/ › /g, " · ");
+}
+function pdfGab(i, mine){
+  const q = Q[i], s = rec(i);
+  let h = `<div class="gab"><p class="gl">Gabarito: ${L[q.a]}${mine && answered(i) ? (s.pick === q.a ? " · você acertou" : ` · você marcou ${L[s.pick]}`) : ""}</p>`;
+  if (q.ctx) h += `<p><b>Contexto.</b> ${q.ctx}</p>`;
+  if (q.i) h += `<p class="t">${q.corr ? "Análise dos itens" : "Análise das afirmativas"}</p>` + q.i.map((it,k)=>{
+    const c = it[2].replace(/^(Verdadeira|Falsa)\.\s*/,"");
+    return q.corr ? `<p><b>${k+1}.</b> ${c}</p>` : `<p><b>${R[k]}. ${it[1]?"Verdadeira.":"Falsa."}</b> ${c}</p>`; }).join("");
+  h += `<p class="t">Comentário das alternativas</p>` + q.o.map((o,k)=>{
+    const good = k === q.a, lab = q.neg ? (good ? "Gabarito." : "Afirmativa verdadeira.") : (good ? "Correta." : "Incorreta.");
+    return `<p><b>${L[k]}. ${lab}</b> ${o[1].replace(/^(Correta|Incorreta)\.\s*/,"")}</p>`; }).join("");
+  if (q.k) h += `<p><b>Conceito-chave.</b> ${q.k}</p>`;
+  h += `<p><i>Referência: ${q.rb||"Miller's Anesthesia, 10ª ed."} — ${q.r}</i></p></div>`;
+  return h;
+}
+function pdfHTML(ids, o){
+  const dt = new Date(), dia = dt.toLocaleDateString("pt-BR") + " " + dt.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
+  let h = `<div class="ph"><h1>Banco de Questões TEA/TSA</h1><p>${escH(pdfFiltro().join(" · "))}</p><p>${ids.length} ${ids.length===1?"questão":"questões"} · exportado em ${dia}</p></div>`;
+  ids.forEach((i,k)=>{
+    const q = Q[i], s = rec(i);
+    h += `<div class="pq"><div class="pq-h">Questão ${k+1} <span>· ${q.id} · ${escH(pdfTag(q))}</span></div><div class="pq-s">${itensS(q.s)}</div>`;
+    if (q.img) h += `<img src="${q.img}" alt="">` + (q.ic ? `<div class="pq-ic">${q.ic}</div>` : "");
+    if (q.i) h += `<ol>` + q.i.map((it,j)=>`<li><b>${q.corr ? (j+1) + "." : R[j] + "."}</b>${it[0]}</li>`).join("") + `</ol>`;
+    h += `<ul>` + q.o.map((x,j)=>`<li><b>${L[j]})</b>${x[0]}</li>`).join("") + `</ul>`;
+    if (o.mine) h += `<div class="pq-me">${answered(i) ? `<b>Sua resposta: ${L[s.pick]}</b>` : s.seen ? "Sem resposta (gabarito visto)" : "Não respondida"}</div>`;
+    if (o.gab && !o.fim) h += pdfGab(i, false);
+    h += `</div>`;
+  });
+  if (o.gab && o.fim) {
+    h += `<h2 class="gf">Gabarito comentado</h2>`;
+    h += ids.map((i,k)=>`<div class="gq"><div class="pq-h">Questão ${k+1} <span>· ${Q[i].id}</span></div>${pdfGab(i, o.mine)}</div>`).join("");
+  }
+  return h;
+}
+function openPDF(){
+  const ids = filtered(); if (!ids.length) return;
+  const sim = simOn(), o = pdfOpts(); if (sim) { o.mine = false; o.gab = false; }
+  const big = ids.length > 400 ? ` São muitas questões: o PDF pode demorar para abrir.` : "";
+  const ck = (k, lab, dis) => `<label class="${dis?"dis":""}"><input type="checkbox" data-o="${k}"${o[k]?" checked":""}${dis?" disabled":""}>${lab}</label>`;
+  const h = `<div class="in"><div class="perf-h"><h2>Exportar PDF</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>
+    <p class="pdf-n">${ids.length} ${ids.length===1?"questão":"questões"} · ${escH(pdfFiltro().join(" · "))}.${sim ? " Simulado em andamento: sem respostas e sem gabarito." : ""}${big}</p>
+    <div class="pdf-opt">${ck("mine", "Incluir a alternativa que eu marquei", sim)}${ck("gab", "Incluir o gabarito comentado", sim)}
+      <div class="sub" id="pdf-pos"><label><input type="radio" name="pdfpos" value="fim"${o.fim?" checked":""}>Gabarito todo no final</label><label><input type="radio" name="pdfpos" value="q"${o.fim?"":" checked"}>Gabarito logo abaixo de cada questão</label></div></div>
+    <div class="an-act"><button class="btn primary" type="button" id="pdf-go">Gerar PDF</button></div><p class="pdf-n" id="pdf-msg"></p></div>`;
+  const w = document.createElement("div"); w.className = "perf"; w.setAttribute("role","dialog"); w.setAttribute("aria-label","Exportar PDF"); w.innerHTML = h;
+  const pos = () => { const on = w.querySelector('[data-o="gab"]').checked; w.querySelector("#pdf-pos").classList.toggle("dis", !on); w.querySelectorAll("#pdf-pos input").forEach(x=>x.disabled = !on); };
+  const close = () => { w.remove(); document.body.classList.remove("noscroll"); };
+  w.addEventListener("change", pos);
+  w.addEventListener("click", e=>{
+    if (e.target.closest("#perf-x")) { close(); return; }
+    if (!e.target.closest("#pdf-go")) return;
+    const op = {mine: w.querySelector('[data-o="mine"]').checked, gab: w.querySelector('[data-o="gab"]').checked, fim: (w.querySelector('input[name="pdfpos"]:checked')||{}).value !== "q"};
+    if (!sim) { try { localStorage.setItem(KEY + "-pdf", JSON.stringify(op)); } catch(e) {} }
+    e.target.disabled = true; w.querySelector("#pdf-msg").textContent = "Preparando…";
+    pdfPrint(ids, op).then(()=>{ close(); pdfDesmarcar(ids); });
+  });
+  document.querySelectorAll(".perf").forEach(x=>x.remove());
+  document.body.appendChild(w); document.body.classList.add("noscroll"); pos(); w.querySelector("#pdf-go").focus();
+}
+function pdfPrint(ids, o){
+  let out = document.getElementById("pdfout");
+  if (!out) { out = document.createElement("div"); out.id = "pdfout"; document.body.appendChild(out); }
+  out.innerHTML = pdfHTML(ids, o);
+  const imgs = [...out.querySelectorAll("img")];
+  const wait = Promise.all(imgs.map(im=>im.complete ? 0 : new Promise(r=>{ im.onload = im.onerror = r; })));
+  return Promise.race([wait, new Promise(r=>setTimeout(r, 20000))]).then(()=>{
+    const fim = () => { window.removeEventListener("afterprint", fim); document.body.classList.remove("printing"); };
+    window.addEventListener("afterprint", fim);
+    document.body.classList.add("printing");
+    const t0 = document.title, dt = new Date();
+    document.title = "Banco TEA " + dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0") + "-" + String(dt.getDate()).padStart(2,"0");
+    try { window.print(); } finally { setTimeout(()=>{ document.title = t0; }, 1000); }
+  });
+}
+function pdfDesmarcar(ids){
+  const mk = ids.filter(marked); if (!mk.length) return;
+  const w = document.createElement("div"); w.className = "perf"; w.setAttribute("role","dialog"); w.setAttribute("aria-label","Desmarcar exportadas");
+  w.innerHTML = `<div class="in"><div class="perf-h"><h2>Desmarcar as exportadas?</h2></div>
+    <p class="pdf-n">${mk.length} ${mk.length===1?"questão exportada estava marcada":"questões exportadas estavam marcadas"} (★).</p>
+    <div class="an-act"><button class="btn primary" type="button" data-d="1">Desmarcar ${mk.length===1?"a questão":"as " + mk.length}</button><button class="btn" type="button" data-d="0">Manter marcadas</button></div></div>`;
+  w.addEventListener("click", e=>{
+    const b = e.target.closest("[data-d]"); if (!b) return;
+    if (b.dataset.d === "1") { mk.forEach(i=>{ const s = S[id(i)]; if (s) delete s.m; }); save(); }
+    w.remove(); document.body.classList.remove("noscroll"); renderList(false);
+  });
+  document.body.appendChild(w); document.body.classList.add("noscroll"); w.querySelector("[data-d]").focus();
+}
 
 SYNC.apply = s => { S = s && typeof s === "object" ? s : {}; if (hSeed()) SYNC.push(S); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} const y = scrollY; renderList(false); scrollTo(0, y); };
 window.goTo = goTo; window.closeFull = closeFull; window.Qn = () => Q.length;
