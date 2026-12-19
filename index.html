@@ -427,7 +427,8 @@ a.bib-cap:hover .t{color:var(--accent)}
 .an-act{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
 .an-act .btn{font-family:var(--f-ui)}
 /* Exportar PDF (impressão do navegador → "Salvar como PDF"): só o #pdfout vai para o papel */
-.pdfbar{display:flex;justify-content:flex-end}
+.pdfbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pdfbar .cont:empty{display:none}
 .pdf-opt{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:14px;font-size:15px}
 .pdf-opt label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .pdf-opt input{margin-top:3px;flex:none}
@@ -488,8 +489,7 @@ a.bib-cap:hover .t{color:var(--accent)}
       <span id="s-mk"></span>
     </div>
     <div class="trbar" id="trbar" hidden></div>
-    <div class="cont" id="cont"></div>
-    <div class="pdfbar"><button class="btn" id="btn-pdf" type="button" title="Exportar as questões desta lista em PDF">Exportar PDF</button></div>
+    <div class="pdfbar"><div class="cont" id="cont"></div><button class="btn" id="btn-pdf" type="button" title="Exportar as questões desta lista em PDF">Exportar PDF</button></div>
     <details class="filt" id="filt"><summary>Temas e opções <span class="fsum" id="filt-sum"></span></summary><div class="fbody">
     <div class="frow" role="group" aria-label="Área" id="f-area"><span class="flabel">Área</span></div>
     <div class="frow" role="group" aria-label="Subtema" id="f-sub" hidden><span class="flabel">Subtema</span></div>
