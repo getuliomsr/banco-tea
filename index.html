@@ -179,6 +179,7 @@ details.sheet summary{cursor:pointer;font-size:13px;color:var(--accent);font-wei
 .btn.primary{background:var(--accent);color:var(--surface);border-color:var(--accent)}
 .btn.primary:disabled{opacity:.4;cursor:default}
 .btn.ghost{border-color:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:2px;padding-inline:4px}
+.verdict .btn.unsee{margin-left:10px;padding:6px 10px;font-weight:600;border-color:var(--accent);color:var(--accent)}
 .chip:focus-visible,.opt:focus-visible,.cell:focus-visible,.btn:focus-visible,.strike:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cont{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .cont .hint{font-size:13px}
@@ -660,7 +661,7 @@ function paint(i){
 function fbHTML(i){
   const q = Q[i], s = rec(i);
   let v;
-  if (!answered(i)) v = `<p class="verdict neutral">${fimOn() ? "Em branco. " : "Gabarito visto, sem resposta. "}Gabarito: ${L[q.a]}${fimOn() ? "" : ` <button class="btn ghost unsee" type="button" data-q="${i}">Responder agora</button>`}</p>`;
+  if (!answered(i)) v = `<p class="verdict neutral">${fimOn() ? "Em branco. " : "Gabarito visto, sem resposta. "}Gabarito: ${L[q.a]}${fimOn() ? "" : ` <button class="btn unsee" type="button" data-q="${i}">Esconder gabarito e responder</button>`}</p>`;
   else v = s.pick === q.a ? `<p class="verdict ok">Você acertou. Gabarito: ${L[q.a]}</p>` : `<p class="verdict bad">Você marcou ${L[s.pick]}. Gabarito: ${L[q.a]}</p>`;
   let h = `<div class="feedback">${v}`;
   if (q.ctx) h += `<div class="ctx"><b>Contexto.</b> ${q.ctx}</div>`;
@@ -814,7 +815,7 @@ document.getElementById("list").addEventListener("click", e=>{
   if (zi) { openLB(zi.dataset.src); return; }
   const ro = e.target.closest(".rs-open"); if (ro) { openRS(ro.dataset.f, ro.dataset.s); return; }
   if (tg) { const t = tg.dataset.t; setTab("q", true); F.area = areaOf(t); F.sub = [subOf(t)]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
-  const un = e.target.closest(".unsee"); if (un) { const i = +un.dataset.q, s = st(i); delete s.seen; if (AF()) AF().u = now(); save(); paint(i); refreshCell(i); updateStats(); return; }
+  const un = e.target.closest(".unsee"); if (un) { const i = +un.dataset.q, s = st(i); delete s.seen; s.ns = now(); if (AF()) AF().u = now(); save(); paint(i); refreshCell(i); updateStats(); return; }
   if (nx) { const n = nextOpen(+nx.dataset.q); if (n != null) goTo(n); else nx.replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"Não há mais questões não respondidas neste filtro."})); return; }
   if (o && !o.disabled && simOn()) {
     const i = +o.dataset.q, k = +o.dataset.k, s = st(i);
@@ -835,7 +836,7 @@ document.getElementById("list").addEventListener("click", e=>{
     if (s.sel == null) return;
     s.pick = s.sel; hAdd(i, s.pick); if (AF()) { mirror(i, s.pick); AF().u = now(); } S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
   } else if (sk) {
-    const i = +sk.dataset.q; st(i).seen = true; if (AF()) AF().u = now(); S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
+    const i = +sk.dataset.q, s = st(i); s.seen = now(); delete s.ns; if (AF()) AF().u = now(); S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
   }
 });
 document.querySelector(".panel").addEventListener("click", e=>{
@@ -964,7 +965,7 @@ function openHist(){
     const b = e.target.closest(".tr-go"); if (!b) return;
     const ids = b.dataset.k === "all" ? allBad : att[+b.dataset.k].bad, nome = b.dataset.k === "all" ? "pontos de atenção" : ptName(att[+b.dataset.k].p);
     if (armedT !== b) { armedT = b; const t0 = b.textContent; b.textContent = `Toque de novo: libera ${ids.length} para refazer`; setTimeout(()=>{ if (armedT === b) { armedT = null; b.textContent = t0; } }, 4000); return; }
-    ids.forEach(k=>{ const r = S[k]; if (!r) return; delete r.pick; delete r.sel; delete r.seen; delete r.x; if (!Object.keys(r).length) delete S[k]; });
+    ids.forEach(k=>{ const r = S[k]; if (!r) return; delete r.pick; delete r.sel; delete r.seen; delete r.ns; delete r.x; if (!Object.keys(r).length) delete S[k]; });
     setTab("q", true); F = Object.assign(F, F0(), {tr: {n: nome, ids: ids.slice()}});
     save(); saveF(); page = 0; close(); renderList(true);
   });
@@ -1919,6 +1920,9 @@ function merge(local, remote){
     const L = local[k], R = out[k];
     if (!R) out[k] = L;
     else if (R.pick == null && L && L.pick != null) out[k] = L;
+    else if (R.pick == null && L && L.pick == null) {   /* gabarito visto (seen) ou escondido de novo (ns): vale o mais recente */
+      const t = r => Math.max(typeof r.seen === "number" ? r.seen : 0, +r.ns || 0);
+      if (t(L) > t(R)) out[k] = L; }
     if (L && R && L.m && !out[k].m) out[k] = Object.assign({}, out[k], {m: 1});   /* marca "revisar" feita em qualquer aparelho fica */
   });
   if (!out._last && local && local._last) out._last = local._last;
