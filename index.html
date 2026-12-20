@@ -105,6 +105,7 @@ details.filt .fbody{display:grid;gap:12px}
 details.sheet summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:500;list-style-position:inside}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:4px;margin-top:10px}
 .cell{font:500 12px/1 var(--f-mono);height:28px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:4px;cursor:pointer;font-variant-numeric:tabular-nums}
+.fi-pc{font-weight:600;color:var(--ink,inherit)}
 .cell.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .cell.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 .cell.seen{border-style:dashed;color:var(--accent)}
@@ -1328,7 +1329,7 @@ function renderFView(){
   h += fList().map(([k,f])=>{
     const ids = fIdx(f), n = ids.length, r = f.r || {}, na = ids.filter(i=>(r[Q[i].id]||{}).pick != null).length, ok = ids.filter(i=>(r[Q[i].id]||{}).pick === Q[i].a).length;
     const dt = dm(new Date((f.t||0)*1000));
-    const info = f.sim && f.fim ? `${dt} · ${n} questões · ${pc(ok,n)}% · ${fmtT(f.el)}` : `${dt} · ${na}/${n} respondidas`;
+    const info = f.sim && f.fim ? `${dt} · ${n} questões · <b class="fi-pc">${pc(ok,n)}% de acerto</b> · ${fmtT(f.el)}` : `${dt} · ${na}/${n} respondidas${na ? ` · <b class="fi-pc">${pc(ok,na)}% de acerto</b>` : ""}`;
     return `<div class="fl-item" data-k="${k}"><div class="fi-t"><div class="fi-n"><b>${escH(f.n)}</b><button class="ren" type="button" data-ren="${k}" aria-label="Renomear" title="Renomear">✎</button></div><span>${info}</span>${f.sim && f.fim ? "" : `<div class="fi-p"><i style="width:${n ? Math.round(100*na/n) : 0}%"></i></div>`}</div>${f.sim ? `<span class="badge">Simulado</span>` : ""}<button class="btn" type="button" data-open="${k}">Abrir</button><button class="del${armedDel===k?" armed":""}" type="button" data-del="${k}" aria-label="Excluir filtro">${armedDel===k?"Excluir?":"✕"}</button></div>`;
   }).join("");
   o.innerHTML = h;
