@@ -86,8 +86,6 @@ body.sess .q,body.sess .pager{scroll-margin-top:96px}
 .tbtn svg{width:16px;height:16px}
 .eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 h1{font-family:var(--f-text);font-weight:600;font-size:clamp(25px,5vw,33px);line-height:1.15;margin:6px 0 10px;text-wrap:balance}
-.lede{color:var(--muted);max-width:64ch;margin:0}
-.lede b{color:var(--ink);font-weight:500}
 
 /* painel de controle */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:18px 0 20px;display:grid;gap:12px}
@@ -130,7 +128,6 @@ details.sheet summary{cursor:pointer;font-size:13px;color:var(--accent);font-wei
 .q{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:22px 22px 18px;margin-bottom:18px;scroll-margin-top:16px}
 .q-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:12px}
 .q-num{font-family:var(--f-mono);font-size:13px;font-weight:500;color:var(--accent)}
-.tag{font-size:12px;color:var(--muted)}
 .lvl{font:500 11px/1 var(--f-ui);letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:3px;border:1px solid currentColor}
 .lvl.d1{color:var(--easy)} .lvl.d2{color:var(--mid)} .lvl.d3{color:var(--hard)}
 .stem{font-family:var(--f-text);font-size:16.5px;line-height:1.6;margin:0 0 14px}
@@ -279,7 +276,6 @@ details.rz{font-family:var(--f-ui);margin:14px 0 0;border:1px solid var(--line);
 details.rz summary{cursor:pointer;padding:10px 14px;font-size:14px;font-weight:500;color:var(--accent);list-style-position:inside}
 details.rz[open] summary{border-bottom:1px solid var(--line)}
 .rz-grid{display:grid;gap:2px;padding:6px}
-.rz-src{font-family:var(--f-mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:8px 8px 2px}
 .rz-me{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;font:inherit;font-family:var(--f-ui);font-size:15px;font-weight:600;color:var(--ink);background:var(--accent-soft);border:0;border-radius:6px;padding:10px 12px;cursor:pointer}
 .rz-me:hover{filter:brightness(.97)}
 .rz-me .nme{font-weight:400;color:var(--muted);font-size:12.5px;font-family:var(--f-mono)}
@@ -325,7 +321,6 @@ details.rz[open] summary{border-bottom:1px solid var(--line)}
 @media(min-width:700px){.rzrep{align-items:center}}
 .rzrep .rep-form{width:min(560px,100%);margin:0;background:var(--bg);box-shadow:0 10px 40px rgba(0,0,0,.3);padding:16px}
 .rzrep .rep-where{font-size:13px;color:var(--muted)}
-.full .fh{display:flex;justify-content:flex-end;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;border-bottom:1px solid var(--line);background:var(--surface)}
 body.noscroll{overflow:hidden}
 /* sessão de filtro (barra fixa no topo) e telas de filtros */
 .sbar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 0;padding:10px 12px;background:var(--surface);border:1px solid var(--accent);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.08);font-size:14px}
@@ -1786,7 +1781,7 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
       res.push({s, sc, ph});
     });
     res.sort((a,b)=>b.sc - a.sc);
-    const occ = res.reduce((n,r)=>n + Math.max(r.ph, 1), 0), nr = new Set(res.map(r=>r.s.f)).size;
+    const nr = new Set(res.map(r=>r.s.f)).size;
     nfo.textContent = res.length ? `${res.length} ${res.length>1?"seções":"seção"} em ${nr} ${nr>1?"resumos":"resumo"}` + (res.length > 40 ? " · mostrando as 40 mais relevantes" : "") : "Nada encontrado. Tente outra grafia ou menos palavras.";
     out.innerHTML = res.slice(0, 40).map((r,i)=>`<button class="rzs-hit" type="button" data-i="${i}"><div class="w"><b>${escH(RESUMOS[r.s.f]||r.s.f)}</b> › ${escH(r.s.t)}</div><div class="sn">${snippet(r.s, words, fq)}</div></button>`).join("");
     out.onclick = e=>{ const b = e.target.closest(".rzs-hit"); if (!b) return; const r = res[+b.dataset.i]; RZQ = res[+b.dataset.i].ph ? q : words.sort((x,y)=>y.length-x.length)[0]; openFull(r.s.f, r.s.id); };
@@ -1958,6 +1953,7 @@ async function supabaseAPI(){
     async signOut(){
       // sai só deste aparelho; erro do servidor (sessão já encerrada → 403) não impede a saída local
       try { await sb.auth.signOut({scope: "local"}); } catch(e) {}
+      try { await caches.delete(GUARDA); } catch(e) {}   // as questões guardadas no aparelho saem junto
       for (const st of [localStorage, sessionStorage]) { try { Object.keys(st).filter(k => k.startsWith("sb-")).forEach(k => st.removeItem(k)); } catch(e) {} }
     },
     async changePass(user, atual, nova){
@@ -1974,13 +1970,16 @@ async function supabaseAPI(){
     },
     async sign(paths){
       const out = {};
-      for (let i = 0; i < paths.length; i += 100) {
-        const {data, error} = await B.createSignedUrls(paths.slice(i, i + 100), 60 * 60 * 24);
+      const lotes = []; for (let i = 0; i < paths.length; i += 100) lotes.push(paths.slice(i, i + 100));
+      await Promise.all(lotes.map(async l => {   // lotes ao mesmo tempo: abre mais rápido no celular
+        const {data, error} = await B.createSignedUrls(l, 60 * 60 * 24);
         if (error) throw error;
         data.forEach(d => { if (d.signedUrl) out[d.path] = d.signedUrl; });
-      }
+      }));
       return out;
     },
+    /* "impressão digital" do arquivo publicado (muda quando o arquivo muda) */
+    async versao(path){ const {data, error} = await B.list("", {search: path, limit: 10}); if (error) throw error; const o = (data || []).find(x => x.name === path); return (o && o.metadata && o.metadata.eTag || "").replace(/[^\w-]/g, ""); },
     async getProg(uid){ const {data, error} = await sb.from("progresso").select("estado,atualizado").eq("user_id", uid).maybeSingle(); if (error) throw error; return data; },
     async setProg(uid, estado){ const {data, error} = await sb.from("progresso").upsert({user_id: uid, estado}).select("atualizado").single(); if (error) throw error; return data.atualizado; },
     async repAdd(r){ const {error} = await sb.from("reportes").insert(r); if (error) throw error; },
@@ -2017,6 +2016,21 @@ function mockAPI(){
 
 /* ---------- conteúdo ---------- */
 let API, URLS = {};
+/* questões guardadas no aparelho: só baixa de novo (12 MB) quando o banco publicado mudou; qualquer falha → baixa como sempre */
+const GUARDA = "banco-conteudo";
+async function lerQuestoes(){
+  const path = "questoes.json"; let C, chave;
+  try {
+    const v = API.versao && window.caches ? await API.versao(path) : "";
+    if (v) {
+      C = await caches.open(GUARDA); chave = location.origin + "/_guardado/" + path + "?v=" + v;
+      const r = await C.match(chave); if (r) return JSON.parse(await r.text());
+    }
+  } catch(e) {}
+  const t = await API.text(path), Q = JSON.parse(t);
+  if (C) (async () => { for (const k of await C.keys()) await C.delete(k); await C.put(chave, new Response(t)); })().catch(() => {});
+  return Q;
+}
 const RZT = {}, RZU = {};
 /* imagem que não carregou (link assinado vencido — app aberto há mais de 24 h — ou falha de rede): pede um link novo e tenta uma vez */
 document.addEventListener("error", async e => {
@@ -2055,7 +2069,9 @@ function setStatus(kind){
   el.className = "sync" + (kind === "err" ? " err" : "");
   el.textContent = kind === "saving" ? "salvando…" : kind === "err" ? "sem conexão: salvo neste aparelho, sincroniza depois" : "✓ salvo na conta";
 }
-function merge(local, remote){
+// Junta dois estados de progresso (ex.: celular e conta; cópia de segurança e conta) sem perder respostas.
+// Lugar único desta regra: o app (app/build_app.py a põe no index.html) e o Backup (scripts/backup.mjs) usam este arquivo.
+function junta(local, remote){
   const out = Object.assign({}, remote || {});
   Object.keys(local || {}).forEach(k => {
     if (k === "_last") return;
@@ -2083,6 +2099,7 @@ function merge(local, remote){
   if (!out._last && local && local._last) out._last = local._last;
   return out;
 }
+   /* regra de junção: scripts/junta.mjs (posta aqui pelo build_app.py) */
 function makeSync(uid){
   const MK = "banco-sync-" + uid;
   const meta = (() => { try { return JSON.parse(localStorage.getItem(MK) || "null") || {}; } catch(e) { return {}; } })();
@@ -2116,7 +2133,7 @@ function makeSync(uid){
     if (offline) st = local || {};
     else if (!r) st = local || {};
     else if (local && meta.dirty && meta.base === r.atualizado) st = local;          // mudanças deste aparelho ainda não enviadas
-    else if (local && meta.dirty) st = merge(local, r.estado);                        // os dois lados mudaram
+    else if (local && meta.dirty) st = junta(local, r.estado);                        // os dois lados mudaram
     else st = r.estado || {};                                                         // a conta manda
     S.known = r ? r.atualizado : null;
     try { localStorage.setItem(key, JSON.stringify(st)); } catch(e) {}
@@ -2161,9 +2178,7 @@ async function enter(u){
   $("#lform").hidden = true; $("#splash").hidden = false; $("#splash").textContent = "Carregando questões…";
   let Q;
   try {
-    const [qt, it] = await Promise.all([API.text("questoes.json"), API.text("imagens.json")]);
-    Q = JSON.parse(qt);
-    URLS = await API.sign(JSON.parse(it));
+    [Q, URLS] = await Promise.all([lerQuestoes(), API.text("imagens.json").then(t => API.sign(JSON.parse(t)))]);
     Q.forEach(q => { if (q.img && URLS[q.img]) q.img = URLS[q.img]; });
   } catch(e) {
     console.error(e);
