@@ -221,21 +221,31 @@ figure.qimg figcaption{font-size:12.5px;color:var(--muted)}
 .hist-tiles b{font-family:var(--f-mono);font-size:19px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .hist-tiles span{font-size:12.5px;color:var(--muted);font-family:var(--f-ui)}
 @media (max-width:620px){.hist-tiles{grid-template-columns:1fr 1fr}}
-.hct{font-family:var(--f-ui);font-size:13px;color:var(--muted);margin:10px 0 2px}
 .hchart{width:100%;height:auto;display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .hchart .hb{stroke:var(--muted);stroke-width:1;opacity:.55}.hchart .hg{stroke:var(--line);stroke-width:1}
 .hchart .hx{font:11px var(--f-mono);fill:var(--muted)}.hchart .hv{font:600 11.5px var(--f-mono);fill:var(--ink)}
-.hchart .hbar{fill:var(--accent)}.hchart .hline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.hchart .hdot{fill:var(--accent);stroke:var(--surface);stroke-width:2}.hchart .hhit{fill:transparent}.hchart .hhit:hover{fill:var(--accent-soft);opacity:.5}
+.hchart .hbar{fill:var(--accent)}.hchart .hhit{fill:transparent}.hchart .hhit:hover{fill:var(--accent-soft);opacity:.5}
 .htb{margin:8px 0 0;font-size:13px}.htb summary{cursor:pointer;color:var(--accent);font-family:var(--f-ui)}
-.hist-scroll{overflow-x:auto}
-.hist-tb{width:100%;border-collapse:collapse;font-size:13.5px;font-family:var(--f-ui);margin-top:6px;background:var(--surface)}
-.hist-tb th,.hist-tb td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
-.hist-tb th:first-child,.hist-tb td:first-child{text-align:left}.hist-tb th{color:var(--muted);font-weight:600;font-size:12.5px}
-.hist-tb .up{color:var(--ok)}.hist-tb .dn{color:var(--bad)}.hist-tb .eq{color:var(--muted)}
-.att{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
-.att-t{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:14px}.att-t span{font-size:12.5px;color:var(--muted);font-family:var(--f-ui)}
-.att .btn{flex:none;font-family:var(--f-ui)}.att-all{margin:0 0 10px}
+.perf.des{z-index:43}
+.ds-rv,.ds-at,.ds-det{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-bottom:8px;font-family:var(--f-ui)}
+.ds-rv:not(.feita){border-color:var(--accent)}
+.ds-t{flex:1 1 280px;min-width:0;font-size:14.5px}.ds-t>b{display:block;font-weight:600}.ds-t>span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ds-b{display:flex;flex-wrap:wrap;gap:8px}.ds-b .btn{font-family:var(--f-ui)}
+.ds-sec{font-size:13px;margin-top:3px;line-height:1.6}.ds-n,.ds-sp{color:var(--muted)}.ds-n{white-space:nowrap}
+.ds-ln{font:inherit;color:var(--accent);background:none;border:0;padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.ds-lab{font-family:var(--f-ui);font-size:13px;color:var(--muted);margin:0 0 6px}
+.ds-pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px 28px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.ds-cv{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;font-size:13px;margin:8px 0;font-variant-numeric:tabular-nums}.ds-cv .perf-bar i{background:var(--accent)}.ds-cv span:last-child{color:var(--muted);text-align:right;white-space:nowrap;min-width:118px}
+.ds-er{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px;font-size:13px;color:var(--muted)}.ds-er b{color:var(--ink);font-size:17px;font-weight:600}
+.ds-wk{display:flex;gap:6px;align-items:flex-end}
+.ds-w{flex:1;min-width:0;max-width:64px;display:flex;flex-direction:column;align-items:center;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}.ds-w b{color:var(--ink);font-weight:600}.ds-w i{width:min(24px,80%);background:var(--accent);border-radius:4px 4px 0 0;margin:3px 0 4px}.ds-w i.z{background:var(--line)}
+.ds-lg{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:12.5px;color:var(--muted);margin:0 0 12px}.ds-lg i{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.ds-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:5px;margin:0 0 14px}
+.ds-g button{height:38px;padding:0;font:500 13px var(--f-mono);border-radius:6px;cursor:pointer}
+.ds-g button[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+.k0{background:transparent;border:1px dashed var(--muted);color:var(--muted)}.k1{background:var(--line);border:1px solid var(--line);color:var(--ink)}
+.k2{background:var(--bad-soft);border:2px solid var(--bad);color:var(--bad)}.k3{background:var(--mark);border:1px solid var(--mid);color:var(--ink)}.k4{background:var(--ok-soft);border:1px solid var(--ok);color:var(--ok)}
+.nav .dot{width:7px;height:7px;border-radius:50%;background:var(--mid);margin-left:6px}
 @media (max-width:520px){.perf-row{grid-template-columns:1fr 64px 84px;gap:8px;padding:9px 10px;font-size:13.5px}}
 .rep-q{margin-left:auto;font:inherit;font-family:var(--f-ui);font-size:12.5px;background:none;border:0;padding:2px 0;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .rep-q:hover{color:var(--accent)}
@@ -467,7 +477,7 @@ a.bib-cap:hover .t{color:var(--accent)}
     <div class="hrow"><h1>Banco de Questões <span class="eyebrow">TEA · TSA</span></h1><button class="tbtn" id="theme-btn" type="button" aria-label="Alternar modo claro/escuro" title="Modo claro/escuro"></button></div>
     <div class="acct" id="acct"></div>
     <nav class="nav" aria-label="Seções">
-      <button type="button" id="rz-btn" aria-expanded="false" aria-controls="rz">Resumos</button><button type="button" id="perf-btn">Desempenho</button><button type="button" id="hist-btn">Histórico</button><button type="button" id="rep-btn">Reportes</button><button type="button" id="nt-btn" hidden aria-label="Notificações" title="Notificações: seus reportes resolvidos"><svg class="bell" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.5A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.5L18 12.6V9a6 6 0 0 0-6-6zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0z" fill="currentColor"/></svg></button>
+      <button type="button" id="rz-btn" aria-expanded="false" aria-controls="rz">Resumos</button><button type="button" id="perf-btn">Desempenho</button><button type="button" id="rep-btn">Reportes</button><button type="button" id="nt-btn" hidden aria-label="Notificações" title="Notificações: seus reportes resolvidos"><svg class="bell" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.5A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.5L18 12.6V9a6 6 0 0 0-6-6zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0z" fill="currentColor"/></svg></button>
     </nav>
     <details class="rz" id="rz"><summary>Resumos <span class="src" id="rz-n"></span></summary><div class="rzs"><input id="rzq" type="search" placeholder="Buscar em todos os resumos (ex.: Aldrete, cloroprocaína)" autocomplete="off" spellcheck="false" aria-label="Buscar em todos os resumos"><div class="rzs-n" id="rzs-n" hidden></div><div class="rzs-res" id="rzs-res"></div></div><div class="rz-grid" id="rz-links"></div></details>
   </header>
@@ -528,7 +538,7 @@ a.bib-cap:hover .t{color:var(--accent)}
 
   <div class="qactions resets">
     <button class="btn" id="btn-reset">Apagar respostas e recomeçar</button>
-    <span id="reset-confirm" class="hint" hidden>Toque de novo para confirmar. O “Meu histórico” fica guardado.</span>
+    <span id="reset-confirm" class="hint" hidden>Toque de novo para confirmar. O histórico do Desempenho fica guardado.</span>
     <button class="btn" id="btn-reset-f" hidden>Apagar respostas deste filtro</button>
     <span id="reset-f-confirm" class="hint" hidden></span>
   </div>
@@ -546,7 +556,7 @@ const IDX = {}; Q.forEach((q,i)=>IDX[q.id]=i);
 const PT = q => { if (q.pp) return q.pp; const t = (q.g||[]).find(x=>/^ME\d › Ponto \d+/.test(x)); return t ? +t.match(/Ponto (\d+)/)[1] : 999; };
 const ORDER = Q.map((q,i)=>i).sort((a,b)=>PT(Q[a])-PT(Q[b]) || a-b);
 let POS = {};
-const F0 = () => ({area:"all", sub:"all", lvl:"all", st:"all", og:"all", tr:null});   /* tr = treino {n: nome, ids: [pNNN…]} aberto pelo "Meu histórico" */
+const F0 = () => ({area:"all", sub:"all", lvl:"all", st:"all", og:"all", tr:null});   /* tr = treino {n: nome, ids: [pNNN…]} aberto pelas Notificações */
 let S = {}, F = Object.assign(F0(), {ord:"prog", seed:1}), page = 0;
 try { S = JSON.parse(localStorage.getItem(KEY) || "null") || null; } catch(e) { S = null; }
 if (!S) { S = {}; try { const o = JSON.parse(localStorage.getItem(OLD) || "null"); if (o) { Object.keys(o).forEach(k=>{ if (/^\d+$/.test(k)) S["p"+String(+k+1).padStart(3,"0")] = o[k]; }); } } catch(e) {} }
@@ -558,6 +568,7 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) 
 function saveF(){ try { localStorage.setItem(KEY + "-f", JSON.stringify(F)); } catch(e) {} }
 const id = i => Q[i].id;
 /* Filtros criados: S._f = {fid: {n, t, pts, ids, pt, sim, r: {pNNN: {sel, pick, seen, x}}, el, fim, u}} (vai junto com o progresso).
+   As chaves "re…"/"rv…" são do Desempenho (não aparecem na aba Filtros).
    Com um filtro aberto (ACT), as respostas ficam no próprio filtro; a resposta dada também vai para o diário e para o progresso geral. */
 let ACT = null; try { ACT = localStorage.getItem(KEY + "-act") || null; } catch(e) {}
 let TAB = "q"; try { const tb = localStorage.getItem(KEY + "-tab"); if (tb === "f" || tb === "b" || (tb === "a" && window.APP && window.APP.admin)) TAB = tb; } catch(e) {}
@@ -812,7 +823,7 @@ function updateStats(){
   document.getElementById("s-pct").textContent = n ? Math.round(100*ok/n)+"%" : "—";
   const nm = Q.filter((q,i)=>marked(i)).length; document.getElementById("s-mk").innerHTML = nm ? `★ Marcadas <b>${nm}</b>` : "";
   document.getElementById("s-lvl").textContent = [1,2,3].filter(d=>by[d][0]).map(d=>`${LV[d]} ${by[d][1]}/${by[d][0]}`).join(" · ");
-  renderCont(); paintResetF(); renderSess();
+  renderCont(); paintResetF(); renderSess(); paintDes();
 }
 
 /* Botão "Apagar respostas deste filtro": só aparece com algum filtro ativo e mostra quantas questões da lista atual já foram feitas. */
@@ -864,7 +875,7 @@ document.getElementById("list").addEventListener("click", e=>{
   const ro = e.target.closest(".rs-open"); if (ro) { openRS(ro.dataset.f, ro.dataset.s); return; }
   if (tg) { const t = tg.dataset.t; setTab("q", true); F.area = areaOf(t); F.sub = [subOf(t)]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
   const un = e.target.closest(".unsee"); if (un) { const i = +un.dataset.q, s = st(i); delete s.seen; s.ns = now(); if (AF()) AF().u = now(); save(); paint(i); refreshCell(i); updateStats(); return; }
-  if (nx) { const n = nextOpen(+nx.dataset.q); if (n != null) goTo(n); else nx.replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"Não há mais questões não respondidas neste filtro."})); return; }
+  if (nx) { const n = nextOpen(+nx.dataset.q); if (n != null) goTo(n); else if (AF() && oculto(ACT)) openAnalise(); else nx.replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"Não há mais questões não respondidas neste filtro."})); return; }
   if (o && !o.disabled && simOn()) {
     const i = +o.dataset.q, k = +o.dataset.k, s = st(i);
     if (s.pick === k) delete s.pick; else { s.pick = k; if (s.x) s.x = s.x.filter(v=>v!==k); }
@@ -901,126 +912,157 @@ document.querySelector(".panel").addEventListener("click", e=>{
   const b = e.target.closest("button[data-p]"); if (!b || b.disabled) return; const v = b.dataset.p;
   page = v === "first" ? 0 : v === "last" ? 1e9 : page + (+v); renderList(true);
 }));
-/* ---------- Desempenho por área (ME › ponto) ---------- */
-function openPerf(){
-  const agg = {};
-  Q.forEach((q,i)=>{ q.g.forEach(t=>{ const a = areaOf(t), s = subOf(t);
-    const A = agg[a] || (agg[a] = {n:0, r:0, ok:0, subs:{}, seen:new Set()});
-    if (!A.seen.has(i)) { A.seen.add(i); A.n++; if (answered(i)) { A.r++; if (rec(i).pick===q.a) A.ok++; } }
-    const S2 = A.subs[s] || (A.subs[s] = {n:0, r:0, ok:0}); S2.n++; if (answered(i)) { S2.r++; if (rec(i).pick===q.a) S2.ok++; } }); });
-  const bar = (r, ok) => { if (!r) return `<div class="perf-bar"></div><div class="perf-pct">—</div>`; const p = Math.round(100*ok/r);
-    return `<div class="perf-bar ${p<50?"low":p<70?"mid":""}"><i style="width:${p}%"></i></div><div class="perf-pct">${p}% (${ok}/${r})</div>`; };
-  let h = `<div class="in"><div class="perf-h"><h2>Desempenho por área</h2><button class="btn" id="perf-x">Fechar ✕</button></div>`;
-  Object.keys(agg).sort((a,b)=>a.localeCompare(b,"pt",{numeric:true})).forEach(a=>{ const A = agg[a];
-    h += `<div class="perf-me"><div class="perf-row head"><span class="nm">${a}</span><span class="ct">${A.r}/${A.n}</span><span>${bar(A.r,A.ok)}</span></div>`;
-    Object.keys(A.subs).sort((x,y)=>x.localeCompare(y,"pt",{numeric:true})).forEach(s=>{ const S2 = A.subs[s];
-      h += `<button class="perf-row" data-a="${esc(a)}" data-s="${esc(s)}"><span class="nm">${s}</span><span class="ct">${S2.r}/${S2.n}</span><span>${bar(S2.r,S2.ok)}</span></button>`; });
-    h += `</div>`; });
-  h += `</div>`;
-  const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Desempenho por área"); o.innerHTML = h;
-  o.addEventListener("click", e=>{ if (e.target.closest("#perf-x")) { o.remove(); document.body.classList.remove("noscroll"); return; }
-    const r = e.target.closest(".perf-row[data-a]"); if (!r) return;
-    setTab("q", true); F.area = r.dataset.a; F.sub = [r.dataset.s]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; o.remove(); document.body.classList.remove("noscroll"); renderList(true); });
-  document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
-}
-document.getElementById("perf-btn").addEventListener("click", openPerf);
+/* ---------- Desempenho (tela única: revisão do dia, pontos de atenção, progresso e mapa do programa) ----------
+   Tudo vem do diário S._h (última resposta de cada questão, no ponto principal q.pp); nada aqui apaga respostas.
+   "Refazer erradas" e "Revisão do dia" abrem como filtro (S._f), com chaves próprias que não aparecem na aba Filtros:
+   "re<ponto>" (erradas do ponto) e "rv<AAAAMMDD>" / "rv<AAAAMMDD>-2" (revisões do dia). */
 (function(){ const d = document.getElementById("filt"); try { if (localStorage.getItem(KEY + "-filt") === "1") d.open = true; } catch(e) {}
   d.addEventListener("toggle", ()=>{ try { localStorage.setItem(KEY + "-filt", d.open ? "1" : "0"); } catch(e) {} }); })();
-document.addEventListener("keydown", e=>{ if (e.key==="Escape") { const o = document.querySelector(".perf"); if (o) { o.remove(); document.body.classList.remove("noscroll"); } } });
-
-/* ---------- Meu histórico (lê só o diário S._h; nada aqui muda as respostas, exceto "Treinar estas") ---------- */
+document.addEventListener("keydown", e=>{ if (e.key==="Escape" && !document.querySelector(".drw,.full,.lb,.rzrep")) { const o = document.querySelector(".perf"); if (o) { o.remove(); document.body.classList.remove("noscroll"); } } });
 const PTL = {}; Q.forEach(q=>{ if (PTL[q.pp]) return; const t = q.g.find(x=>{ const m = x.match(/Ponto (\d+)\b/); return m && +m[1] === q.pp; }); if (t) PTL[q.pp] = subOf(t); });
 const ptName = p => PTL[p] || ("Ponto " + p);
 function weekStart(t){ const d = new Date(t*1000); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return d; }
 const dm = d => String(d.getDate()).padStart(2,"0") + "/" + String(d.getMonth()+1).padStart(2,"0");
-function histData(){
-  const h = S._h || {}, pts = {}, wk = {}; let tot = 0, und = 0, nq = 0, redo = 0, f1 = 0, fl = 0;
-  Object.keys(h).forEach(k=>{
-    const i = IDX[k], a = h[k]; if (i == null || !a || !a.length) return;
-    const q = Q[i]; nq++; if (a.length > 1) redo++;
-    const first = a[0], last = a[a.length-1];
-    f1 += first[2] ? 1 : 0; fl += last[2] ? 1 : 0;
-    const P = pts[q.pp] || (pts[q.pp] = {p: q.pp, n: 0, f: 0, l: 0, redo: 0, bad: []});
-    P.n++; P.f += first[2] ? 1 : 0; P.l += last[2] ? 1 : 0; if (a.length > 1) P.redo++; if (!last[2]) P.bad.push(k);
-    a.forEach(x=>{ tot++; if (!x[0]) { und++; return; } const w = weekStart(x[0]).getTime(); const W = wk[w] || (wk[w] = {n: 0, ok: 0}); W.n++; W.ok += x[2] ? 1 : 0; });
-  });
-  return {pts, wk, tot, und, nq, redo, f1, fl};
-}
 const pc = (a, b) => b ? Math.round(100*a/b) : null;
-function weekCharts(wk){
-  const keys = Object.keys(wk).map(Number).sort((a,b)=>a-b);
-  if (!keys.length) return `<p class="perf-note">Ainda não há respostas com data. A partir de agora, cada questão respondida entra aqui, semana a semana.</p>`;
-  const now = weekStart(Date.now()/1000).getTime(), W7 = 7*864e5;
-  let start = Math.max(keys[0], now - 15*W7); const weeks = [];
-  for (let w = start; w <= now + 36e5; w = weekStart(w/1000 + 8*86400).getTime()) weeks.push(w);   /* semana a semana (resiste ao horário de verão) */
-  const rows = weeks.map(w=>({w, d: new Date(w), n: (wk[w]||{}).n || 0, ok: (wk[w]||{}).ok || 0}));
-  const Wd = Math.round(Math.max(320, Math.min(700, (window.innerWidth||700) - 34))), Hh = Wd < 500 ? 140 : 150, L = 34, Rr = 8, T = 12, B = 24, n = rows.length, cw = (Wd - L - Rr) / n, bw = Math.min(34, cw*0.62);
-  const x = k => L + cw*k + cw/2, stp = Math.max(1, Math.ceil(46/cw)), lab = k => (k % stp === (n-1) % stp) ? `<text x="${x(k)}" y="${Hh-6}" text-anchor="middle" class="hx">${dm(rows[k].d)}</text>` : "";
-  const mx = Math.max(...rows.map(r=>r.n)), top = Math.max(5, Math.ceil(mx/5)*5), yb = v => T + (Hh-T-B)*(1 - v/top);
-  let s1 = `<svg viewBox="0 0 ${Wd} ${Hh}" class="hchart" role="img" aria-label="Questões respondidas por semana">`
-    + `<line x1="${L}" x2="${Wd-Rr}" y1="${yb(0)}" y2="${yb(0)}" class="hb"/><line x1="${L}" x2="${Wd-Rr}" y1="${yb(top)}" y2="${yb(top)}" class="hg"/>`
-    + `<text x="${L-6}" y="${yb(top)+4}" text-anchor="end" class="hx">${top}</text><text x="${L-6}" y="${yb(0)+4}" text-anchor="end" class="hx">0</text>`;
-  rows.forEach((r,k)=>{ const tip = `<title>Semana de ${dm(r.d)}: ${r.n} ${r.n===1?"resposta":"respostas"}${r.n?`, ${r.ok} certas (${pc(r.ok,r.n)}%)`:""}</title>`;
-    if (r.n) { const y = yb(r.n), x0 = x(k)-bw/2, rr = Math.min(4, (yb(0)-y)/2);
-      s1 += `<path class="hbar" d="M${x0},${yb(0)}V${y+rr}Q${x0},${y} ${x0+rr},${y}H${x0+bw-rr}Q${x0+bw},${y} ${x0+bw},${y+rr}V${yb(0)}Z"/>`; }
-    if (r.n && r.n === mx) s1 += `<text x="${x(k)}" y="${yb(r.n)-4}" text-anchor="middle" class="hv">${r.n}</text>`;
-    s1 += `<rect x="${x(k)-cw/2}" y="${T}" width="${cw}" height="${Hh-T-B}" class="hhit">${tip}</rect>` + lab(k); });
-  s1 += `</svg>`;
-  const yp = v => T + (Hh-T-B)*(1 - v/100);
-  let s2 = `<svg viewBox="0 0 ${Wd} ${Hh}" class="hchart" role="img" aria-label="Aproveitamento por semana">`;
-  [0,50,100].forEach(v=>{ s2 += `<line x1="${L}" x2="${Wd-Rr}" y1="${yp(v)}" y2="${yp(v)}" class="${v?"hg":"hb"}"/><text x="${L-6}" y="${yp(v)+4}" text-anchor="end" class="hx">${v}%</text>`; });
-  let seg = [], path = "";
-  rows.forEach((r,k)=>{ if (r.n) seg.push([x(k), yp(100*r.ok/r.n)]); else { if (seg.length) path += "M" + seg.map(p=>p.join(",")).join("L"); seg = []; } });
-  if (seg.length) path += "M" + seg.map(p=>p.join(",")).join("L");
-  if (path) s2 += `<path d="${path}" class="hline"/>`;
-  let lastK = -1; rows.forEach((r,k)=>{ if (r.n) lastK = k; });
-  rows.forEach((r,k)=>{ if (r.n) { const p = pc(r.ok,r.n); s2 += `<circle cx="${x(k)}" cy="${yp(p)}" r="4.5" class="hdot"/>`; if (k === lastK) s2 += `<text x="${x(k)}" y="${yp(p) - 9}" text-anchor="middle" class="hv">${p}%</text>`; }
-    s2 += `<rect x="${x(k)-cw/2}" y="${T}" width="${cw}" height="${Hh-T-B}" class="hhit"><title>Semana de ${dm(r.d)}: ${r.n ? pc(r.ok,r.n) + "% de acerto (" + r.ok + "/" + r.n + ")" : "sem respostas"}</title></rect>` + lab(k); });
-  s2 += `</svg>`;
-  const tb = `<details class="htb"><summary>Ver em tabela</summary><table class="hist-tb"><thead><tr><th>Semana de</th><th>Respostas</th><th>Certas</th><th>Acerto</th></tr></thead><tbody>`
-    + rows.slice().reverse().filter(r=>r.n).map(r=>`<tr><td>${dm(r.d)}/${r.d.getFullYear()}</td><td>${r.n}</td><td>${r.ok}</td><td>${pc(r.ok,r.n)}%</td></tr>`).join("") + `</tbody></table></details>`;
-  return `<div class="hct">Questões respondidas por semana</div>${s1}<div class="hct">Aproveitamento por semana (% de acerto)</div>${s2}${tb}`;
+
+const MINR = 10, FRACO = 70, FIRME = 85;   /* menos de 10 respostas: o ponto não é julgado */
+const oculto = k => /^(rv|re)\d/.test(k);
+const isRv = k => /^rv\d/.test(k || "");
+const secOf = q => q.rs && q.rs[0] ? q.rs[0] : null;
+function desData(){
+  const h = S._h || {}, P = {}, wk = {}, me = {}; let fix = 0, bad = 0, n = 0, ok = 0;
+  Q.forEach((q,i)=>{
+    const p = q.pp, X = P[p] || (P[p] = {p, tot: 0, n: 0, ok: 0, bad: [], sec: {}}), m = (PTI[p]||{}).me || "—", M = me[m] || (me[m] = {n: 0, r: 0});
+    X.tot++; M.n++;
+    const a = h[q.id]; if (!a || !a.length) return;
+    const l = a[a.length-1], f = a[0], s = secOf(q);
+    X.n++; M.r++; n++;
+    if (l[2]) { X.ok++; ok++; if (a.some(x=>!x[2])) fix++; } else { X.bad.push([i, l[0]]); bad++; }
+    if (s) { const k = s[0] + "#" + s[1], G = X.sec[k] || (X.sec[k] = {f: s[0], s: s[1], t: s[2], n: 0, bad: 0}); G.n++; if (!l[2]) G.bad++; }
+    if (f[0]) { const w = weekStart(f[0]).getTime(), W = wk[w] || (wk[w] = {n: 0, ok: 0}); W.n++; W.ok += f[2] ? 1 : 0; }
+  });
+  const avg = n ? ok/n : 0;
+  Object.values(P).forEach(X=>{ X.bad.sort((a,b)=>a[1]-b[1]); X.pc = pc(X.ok, X.n); X.sm = (X.ok + 10*avg) / (X.n + 10);   /* sm: acerto puxado para a média quando há poucas respostas; serve só para ordenar */
+    X.st = !X.n ? 0 : X.n < MINR ? 1 : X.pc < FRACO ? 2 : X.pc < FIRME ? 3 : 4; });
+  return {P, wk, me, fix, bad, n, ok};
 }
-function openHist(){
-  const D = histData(), P = Object.values(D.pts).sort((a,b)=>a.p-b.p);
-  const dl = (a, b) => { if (a == null || b == null) return ""; const d = b - a; return d > 0 ? `<span class="up">▲ ${d}</span>` : d < 0 ? `<span class="dn">▼ ${-d}</span>` : `<span class="eq">=</span>`; };
-  const att = P.filter(x=>x.bad.length && x.n >= 3 && pc(x.l, x.n) < 70).sort((a,b)=>pc(a.l,a.n)-pc(b.l,b.n) || b.bad.length-a.bad.length).slice(0, 10);
-  const allBad = att.reduce((s,x)=>s.concat(x.bad), []);
-  let h = `<div class="in"><div class="perf-h"><h2>Meu histórico</h2><button class="btn" id="perf-x">Fechar ✕</button></div>`;
-  if (!D.tot) { h += `<div class="empty">Nenhuma resposta ainda. Responda algumas questões e volte aqui.</div></div>`; }
-  else {
-    h += `<div class="hist-tiles">
-      <div><b>${D.tot}</b><span>respostas no diário</span></div>
-      <div><b>${D.nq}</b><span>questões diferentes</span></div>
-      <div><b>${D.redo}</b><span>refeitas (2+ vezes)</span></div>
-      <div><b>${pc(D.f1,D.nq)}% → ${pc(D.fl,D.nq)}%</b><span>acerto na 1ª → última tentativa</span></div></div>`;
-    h += `<h3 class="hist-h">Evolução semanal</h3>` + weekCharts(D.wk);
-    h += `<h3 class="hist-h">Pontos de atenção</h3>`;
-    if (!att.length) h += `<p class="perf-note">Nenhum ponto abaixo de 70% na última tentativa (com pelo menos 3 questões feitas). Bom sinal.</p>`;
-    else {
-      h += `<div class="att-all"><button class="btn primary tr-go" type="button" data-k="all">Treinar todas (${allBad.length})</button></div>`;
-      h += att.map((x,k)=>`<div class="att"><div class="att-t"><b>${escH(ptName(x.p))}</b><span>${pc(x.l,x.n)}% na última tentativa · ${x.bad.length} ${x.bad.length===1?"errada":"erradas"} de ${x.n}</span></div><button class="btn tr-go" type="button" data-k="${k}">Treinar estas (${x.bad.length})</button></div>`).join("");
-    }
-    h += `<h3 class="hist-h">Primeira × última tentativa por ponto</h3>
-      <div class="hist-scroll"><table class="hist-tb pts"><thead><tr><th>Ponto</th><th>Feitas</th><th>Refeitas</th><th>1ª</th><th>Última</th><th>Δ</th></tr></thead><tbody>`
-      + P.map(x=>`<tr><td>${escH(ptName(x.p))}</td><td>${x.n}</td><td>${x.redo}</td><td>${pc(x.f,x.n)}%</td><td>${pc(x.l,x.n)}%</td><td>${dl(pc(x.f,x.n), pc(x.l,x.n))}</td></tr>`).join("")
-      + `</tbody></table></div></div>`;
-  }
-  const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Meu histórico"); o.innerHTML = h;
+const secBad = X => Object.values(X.sec).filter(g=>g.bad >= 2).sort((a,b)=>b.bad-a.bad || b.bad/b.n-a.bad/a.n).slice(0, 3);
+/* pontos de atenção: os 4 de menor acerto (abaixo de 80%) + o que acumula mais erradas */
+function desAtt(D){
+  const L = Object.values(D.P).filter(X=>X.n >= MINR && X.bad.length), A = L.filter(X=>X.pc < 80).sort((a,b)=>a.sm-b.sm).slice(0, 4);
+  const mais = L.slice().sort((a,b)=>b.bad.length-a.bad.length)[0];
+  if (mais && mais.bad.length >= MINR && !A.includes(mais)) A.push(mais);
+  return A;
+}
+
+/* ----- revisão do dia: 10 questões de um ponto, escolhido pelo histórico ----- */
+const RVN = 10;
+const dayKey = d => String(d.getFullYear()) + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
+const rvAll = () => Object.entries(S._f || {}).filter(([k,f])=>isRv(k) && f && !f.del && Array.isArray(f.ids));
+const rvHoje = () => { const t = "rv" + dayKey(new Date()); return rvAll().filter(([k])=>k === t || k.startsWith(t + "-")).sort((a,b)=>a[1].t-b[1].t); };
+const rvFeitas = f => fIdx(f).filter(i=>((f.r||{})[id(i)]||{}).pick != null).length;
+let RVX = 0;   /* "Trocar tema": quantos temas pular */
+/* tema: o ponto mais fraco que não esteve nas últimas revisões (assim os temas se alternam) */
+function rvTemas(D){
+  const all = Object.values(D.P).filter(X=>X.n && X.tot >= RVN), J = all.filter(X=>X.n >= MINR), L = (J.length ? J : all).sort((a,b)=>a.sm-b.sm || a.p-b.p);
+  const rec = rvAll().sort((a,b)=>b[1].t-a[1].t).map(([k,f])=>f.pts[0]), fora = new Set(rec.slice(0, Math.min(5, L.length-1)));
+  return L.filter(X=>!fora.has(X.p)).concat(L.filter(X=>fora.has(X.p)));
+}
+/* 10 questões: até 5 erradas (as mais antigas), novas (primeiro dos assuntos errados) e, se faltar, mais erradas e as certas
+   respondidas há mais tempo. O que foi respondido hoje só entra se não houver outra. */
+function rvMonta(X){
+  const h = S._h || {}, hoje = new Date(); hoje.setHours(0,0,0,0); const t0 = hoje.getTime()/1000, B = [], N = [], C = [], T = [];
+  const sim = new Set(Object.values(S._f || {}).filter(f=>f && !f.del && f.sim && !f.fim && f.ids).flatMap(f=>f.ids));   /* simulado em andamento: não antecipa */
+  Q.forEach((q,i)=>{ if (q.pp !== X.p || sim.has(q.id)) return; const a = h[q.id], l = a && a.length ? a[a.length-1] : null;
+    if (!l) N.push(i); else if (l[0] >= t0) T.push([i, l[0]]); else (l[2] ? C : B).push([i, l[0]]); });
+  const sh = L => shuffle(L.slice()), ant = L => sh(L).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  const fr = i => { const s = secOf(Q[i]), g = s && X.sec[s[0] + "#" + s[1]]; return g ? g.bad : 0; };
+  const b = ant(B), n = sh(N).sort((x,y)=>(fr(y)>0)-(fr(x)>0)), ids = b.slice(0, 5);
+  [n, b.slice(5), ant(C), ant(T)].forEach(L=>{ for (const i of L) if (ids.length < RVN) ids.push(i); });
+  return shuffle(ids);
+}
+function rvCria(X){
+  const ids = rvMonta(X); if (!ids.length) return;
+  const base = "rv" + dayKey(new Date()), n = rvHoje().length, t = now(); let k = base, j = n + 1; if (n) { k = base + "-" + j; while (FL()[k]) k = base + "-" + (++j); }
+  rvAll().sort((a,b)=>b[1].t-a[1].t).slice(20).forEach(([k])=>{ FL()[k] = {del: 1, u: t}; });   /* guarda só as últimas */
+  FL()[k] = {n: "Revisão do dia · " + ptShort(X.p), t, pts: [X.p], ids: ids.map(id), pt: ids.map(()=>X.p), sim: 0, r: {}, el: 0, fim: 0, u: t};
+  RVX = 0; save(); openSess(k);
+}
+function refazer(X){
+  const t = now(), k = "re" + X.p, ids = X.bad.map(x=>Q[x[0]].id); if (!ids.length) return;
+  FL()[k] = {n: "Refazer erradas · " + ptShort(X.p), t, pts: [X.p], ids, pt: ids.map(()=>X.p), sim: 0, r: {}, el: 0, fim: 0, u: t};
+  save(); openSess(k);
+}
+/* resumo do ponto: o que concentra mais erros; sem erros, o primeiro do ponto */
+function rzDoPonto(X){
+  const c = {}; Object.values(X.sec).forEach(g=>c[g.f] = (c[g.f]||0) + g.bad);
+  const L = RZLIST.filter(r=>r[1].map(Number).includes(X.p)).map(r=>r[0]); if (!L.length) return null;
+  return L.slice().sort((a,b)=>(c[b]||0)-(c[a]||0))[0];
+}
+
+let DESP = null;   /* ponto aberto no mapa */
+function openDes(topo){
+  document.querySelectorAll(".perf").forEach(x=>x.remove());
+  const D = desData(), att = desAtt(D);
+  const o = document.createElement("div"); o.className = "perf des"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Desempenho");
   const close = () => { o.remove(); document.body.classList.remove("noscroll"); };
-  let armedT = null;
+  const erros = X => { const L = secBad(X); return L.length ? `<div class="ds-sec">${L.map(g=>`<button type="button" class="ds-ln" data-f="${esc(g.f)}" data-s="${esc(g.s)}">${g.t}</button> <span class="ds-n">errou ${g.bad} de ${g.n}</span>`).join(`<span class="ds-sp"> · </span>`)}</div>` : ""; };
+  const bRe = (X, pri) => X.bad.length ? `<button class="btn${pri?" primary":""}" type="button" data-re="${X.p}">Refazer ${X.bad.length === 1 ? "a errada" : "erradas (" + X.bad.length + ")"}</button>` : "";
+  const bRz = X => rzDoPonto(X) ? `<button class="btn" type="button" data-rz="${X.p}">Resumo</button>` : "";
+  const revisao = () => {
+    const H1 = rvHoje(), ab = H1.find(([k,f])=>rvFeitas(f) < fIdx(f).length);
+    let s = H1.filter(x=>x !== ab).map(([k,f])=>{ const ids = fIdx(f), c = ids.filter(i=>((f.r||{})[id(i)]||{}).pick === Q[i].a).length;
+      return `<div class="ds-rv feita"><div class="ds-t"><b>✓ ${escH(ptShort(f.pts[0]))}</b><span>Feita hoje · ${c} de ${ids.length} certas</span></div><div class="ds-b"><button class="btn" type="button" data-rv="${k}">Ver</button></div></div>`; }).join("");
+    if (ab) { const f = ab[1], n = fIdx(f).length, r = rvFeitas(f);
+      return s + `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(f.pts[0]))}</b><span>${r} de ${n} respondidas</span><div class="fi-p"><i style="width:${pc(r,n)}%"></i></div></div><div class="ds-b">${r ? "" : `<button class="btn" type="button" data-troca="${ab[0]}">Trocar tema</button>`}<button class="btn primary" type="button" data-rv="${ab[0]}">${r ? "Continuar" : "Começar"}</button></div></div>`; }
+    const T = rvTemas(D);
+    if (!T.length) return s;
+    const X = T[RVX % T.length];
+    return s + `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${RVN} questões · ${X.pc}% de acerto no ponto</span></div><div class="ds-b">${T.length > 1 ? `<button class="btn" type="button" data-troca="">Trocar tema</button>` : ""}<button class="btn${H1.length ? "" : " primary"}" type="button" data-novo="${X.p}">${H1.length ? "Fazer mais uma" : "Começar"}</button></div></div>`;
+  };
+  const semanas = () => {
+    const ws = Object.keys(D.wk).map(Number).sort((a,b)=>a-b); if (!ws.length) return "";
+    const atual = weekStart(Date.now()/1000).getTime(), L = []; let w = atual;
+    while (L.length < 8 && w >= ws[0] - 36e5) { L.unshift(w); w = weekStart(w/1000 - 3*86400).getTime(); }
+    return `<div class="ds-lab">Questões novas por semana: acerto e quantidade</div><div class="ds-wk">${L.map(w=>{ const W = D.wk[w] || {n: 0, ok: 0}, v = W.n >= MINR ? pc(W.ok, W.n) : null;
+      return `<div class="ds-w"><b>${v == null ? "—" : v + "%"}</b><i style="height:${v == null ? 2 : Math.max(2, Math.round(v*.72))}px"${v == null ? ' class="z"' : ""}></i><span>${w === atual ? "atual" : dm(new Date(w))}</span><span>${W.n}</span></div>`; }).join("")}</div>`;
+  };
+  const STN = ["Não comecei", "Poucas respostas", "Fraco", "A consolidar", "Firme"];
+  const det = () => { const X = D.P[DESP]; if (!X) return "";
+    const novas = X.tot - X.n;
+    return `<div class="ds-det"><div class="ds-t"><b>${escH(ptName(X.p))}</b><span>${X.n ? `${STN[X.st]} · ${X.pc}% de acerto · ` : ""}${X.n} de ${X.tot} feitas${X.bad.length ? ` · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"}` : ""}</span>${erros(X)}</div><div class="ds-b">${bRe(X)}${novas ? `<button class="btn" type="button" data-nv="${X.p}">Fazer novas</button>` : ""}${bRz(X)}</div></div>`; };
+  const mapa = () => Object.keys(D.me).filter(m=>m !== "—").sort().map(m=>`<div class="ds-lab">${m}</div><div class="ds-g">${Object.values(D.P).filter(X=>(PTI[X.p]||{}).me === m).sort((a,b)=>a.p-b.p).map(X=>`<button type="button" class="k${X.st}" data-pt="${X.p}" aria-pressed="${DESP === X.p}" aria-label="${esc(ptName(X.p))}: ${STN[X.st].toLowerCase()}" title="${esc(ptShort(X.p))}">${X.p}</button>`).join("")}</div>${DESP && (PTI[DESP]||{}).me === m ? det() : ""}`).join("");
+  let h = `<div class="in"><div class="perf-h"><h2>Desempenho</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>`;
+  if (!D.n) h += `<div class="empty">Nenhuma resposta ainda.</div>`;
+  else {
+    h += `<h3 class="hist-h">Revisão do dia</h3><div id="ds-rv">${revisao()}</div>`;
+    h += `<h3 class="hist-h">Precisa de atenção</h3>` + (att.length ? att.map(X=>`<div class="ds-at"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${X.pc}% de acerto · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"} em ${X.n}</span>${erros(X)}</div><div class="ds-b">${bRe(X)}${bRz(X)}</div></div>`).join("")
+      : `<p class="perf-note">${Object.values(D.P).some(X=>X.n >= MINR) ? "Nenhum ponto abaixo de 80%." : "Ainda não há ponto com 10 respostas."}</p>`);
+    h += `<h3 class="hist-h">Meu progresso</h3><div class="ds-pg"><div><div class="ds-lab">Quanto do banco já fiz</div>${Object.keys(D.me).filter(m=>m !== "—").sort().map(m=>{ const M = D.me[m], p = pc(M.r, M.n); return `<div class="ds-cv"><span>${m}</span><div class="perf-bar"><i style="width:${p}%"></i></div><span>${p}% · ${M.r}/${M.n}</span></div>`; }).join("")}
+      <div class="ds-er"><span><b>${D.fix}</b> ${D.fix === 1 ? "errada corrigida" : "erradas corrigidas"}</span><span><b>${D.bad}</b> para refazer</span></div></div><div>${semanas()}</div></div>`;
+  }
+  h += `<h3 class="hist-h">Mapa do programa</h3><div class="ds-lg">${[["k2","Fraco (até 69%)"],["k3","A consolidar (70–84%)"],["k4","Firme (85% ou mais)"],["k1","Menos de 10 respostas"],["k0","Não comecei"]].map(x=>`<span><i class="${x[0]}"></i>${x[1]}</span>`).join("")}</div><div id="ds-map">${mapa()}</div></div>`;
+  o.innerHTML = h;
   o.addEventListener("click", e=>{
-    if (e.target.closest("#perf-x")) { close(); return; }
-    const b = e.target.closest(".tr-go"); if (!b) return;
-    const ids = b.dataset.k === "all" ? allBad : att[+b.dataset.k].bad, nome = b.dataset.k === "all" ? "pontos de atenção" : ptName(att[+b.dataset.k].p);
-    if (armedT !== b) { armedT = b; const t0 = b.textContent; b.textContent = `Toque de novo: libera ${ids.length} para refazer`; setTimeout(()=>{ if (armedT === b) { armedT = null; b.textContent = t0; } }, 4000); return; }
-    ids.forEach(k=>{ const r = S[k]; if (!r) return; delete r.pick; delete r.sel; delete r.seen; delete r.ns; delete r.x; if (!Object.keys(r).length) delete S[k]; });
-    setTab("q", true); F = Object.assign(F, F0(), {tr: {n: nome, ids: ids.slice()}});
-    save(); saveF(); page = 0; close(); renderList(true);
+    const c = s => e.target.closest(s); let b;
+    if (c("#perf-x")) { close(); return; }
+    if (b = c("[data-troca]")) { const k = b.dataset.troca; if (k) { FL()[k] = {del: 1, u: now()}; save(); } RVX++; o.querySelector("#ds-rv").innerHTML = revisao(); const n = o.querySelector("[data-troca]"); if (n) n.focus(); return; }
+    if (b = c("[data-novo]")) { close(); rvCria(D.P[+b.dataset.novo]); return; }
+    if (b = c("[data-rv]")) { close(); openSess(b.dataset.rv); return; }
+    if (b = c("[data-re]")) { close(); refazer(D.P[+b.dataset.re]); return; }
+    if (b = c("[data-rz]")) { openFull(rzDoPonto(D.P[+b.dataset.rz])); return; }
+    if (b = c(".ds-ln")) { openRS(b.dataset.f, b.dataset.s); return; }
+    if (b = c("[data-nv]")) { const p = +b.dataset.nv; close(); setTab("q", true); F = Object.assign(F, F0(), {area: PTI[p].me, sub: [PTL[p]], st: "open"}); saveF(); page = 0; renderList(true); return; }
+    if (b = c("[data-pt]")) { const p = +b.dataset.pt; DESP = DESP === p ? null : p; o.querySelector("#ds-map").innerHTML = mapa(); o.querySelector(`[data-pt="${p}"]`).focus({preventScroll: true}); const d = o.querySelector(".ds-det"); if (d) d.scrollIntoView({block: "nearest"}); return; }
   });
   document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
 }
-document.getElementById("hist-btn").addEventListener("click", openHist);
+document.getElementById("perf-btn").addEventListener("click", ()=>{ DESP = null; openDes(); });
+/* ponto no botão Desempenho enquanto a revisão do dia não foi terminada */
+function paintDes(){
+  const b = document.getElementById("perf-btn"), H1 = rvHoje(), tem = S._h && Object.keys(S._h).length, pend = tem && !H1.some(([k,f])=>rvFeitas(f) >= fIdx(f).length);
+  b.innerHTML = "Desempenho" + (pend ? `<span class="dot" title="Revisão do dia pendente"></span>` : "");
+}
 
 /* ---------- Reportar erro ----------
    No app (login), window.REPORTES vem do shell e grava no Supabase (tabela "reportes"),
@@ -1209,7 +1251,7 @@ function renderSess(){
 }
 document.getElementById("sbar").addEventListener("click", e=>{
   const f = AF(); if (!f) return;
-  if (e.target.closest("#sb-x")) { leaveSess(); page = 0; renderList(true); return; }
+  if (e.target.closest("#sb-x")) { const des = oculto(ACT); leaveSess(); page = 0; if (des) { setTab("q", true); page = PG.q || 0; } renderList(true); if (des) openDes(); return; }
   if (e.target.closest("#sb-an")) { openAnalise(); return; }
   const sg = e.target.closest("[data-sb]"); if (sg) { SBAD = sg.dataset.sb === "bad"; page = 0; renderList(true); return; }
   const fb = e.target.closest("#sb-fim"); if (!fb) return;
@@ -1293,7 +1335,7 @@ function buildSet(pts, N){
 }
 function fName(pts){
   const a = pts.slice().sort((x,y)=>x-y), base = a.length === 1 ? `Ponto ${a[0]} · ${ptShort(a[0])}` : "Pontos " + rangeTxt(a), sig = a.join(",");
-  const same = Object.values(S._f || {}).filter(f=>f && !f.del && Array.isArray(f.pts) && f.pts.slice().sort((x,y)=>x-y).join(",") === sig).length;
+  const same = Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && !oculto(k) && Array.isArray(f.pts) && f.pts.slice().sort((x,y)=>x-y).join(",") === sig).length;
   return same ? `${base} (${same + 1})` : base;
 }
 
@@ -1303,7 +1345,7 @@ try { NF = Object.assign(NF, JSON.parse(localStorage.getItem(KEY + "-nf") || "nu
 const keepNF = () => { try { localStorage.setItem(KEY + "-nf", JSON.stringify(NF)); } catch(e) {} };
 const MEs = [...new Set(Object.values(PTI).map(x=>x.me))].sort();
 const nAll = {}; QP.forEach(ps=>ps.forEach(p=>nAll[p] = (nAll[p]||0) + 1));
-const fList = () => Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && Array.isArray(f.ids)).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
+const fList = () => Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && !oculto(k) && Array.isArray(f.ids)).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
 function renderFView(){
   const o = document.getElementById("fview"); o.hidden = false;
   if (!MEs.includes(NF.me)) NF.me = MEs[MEs.length-1];
@@ -1624,7 +1666,7 @@ function loadRZ(f){
     .then(t=>new DOMParser().parseFromString(t,"text/html")).catch(e=>{ delete RZ[f]; throw e; });
   return RZ[f];
 }
-function closeRS(){ document.querySelectorAll(".drw,.drw-scrim").forEach(x=>x.remove()); if (!document.querySelector(".full")) document.body.classList.remove("noscroll"); }
+function closeRS(){ document.querySelectorAll(".drw,.drw-scrim").forEach(x=>x.remove()); if (!document.querySelector(".full,.perf")) document.body.classList.remove("noscroll"); }
 function openRS(f, sec){
   closeRS();
   const scrim = Object.assign(document.createElement("div"),{className:"drw-scrim"});
@@ -1650,7 +1692,7 @@ function openRS(f, sec){
   }).catch(()=>{ closeRS(); openFull(f, sec); });
   document.addEventListener("keydown", function k(e){ if (e.key==="Escape" && !document.querySelector(".lb")){ closeRS(); document.removeEventListener("keydown",k);} });
 }
-function closeFull(){ document.querySelectorAll(".full").forEach(x=>x.remove()); if (!document.querySelector(".drw")) document.body.classList.remove("noscroll"); }
+function closeFull(){ document.querySelectorAll(".full").forEach(x=>x.remove()); if (!document.querySelector(".drw,.perf")) document.body.classList.remove("noscroll"); }
 let FULLF = "";
 let RZQ = "", RZGO = true;
 function openFull(f, sec){
