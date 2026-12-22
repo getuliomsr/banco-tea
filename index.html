@@ -237,7 +237,20 @@ figure.qimg figcaption{font-size:12.5px;color:var(--muted)}
 .ds-lab{font-family:var(--f-ui);font-size:13px;color:var(--muted);margin:0 0 6px}
 .ds-pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px 28px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .ds-cv{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;font-size:13px;margin:8px 0;font-variant-numeric:tabular-nums}.ds-cv .perf-bar i{background:var(--accent)}.ds-cv span:last-child{color:var(--muted);text-align:right;white-space:nowrap;min-width:118px}
-.ds-er{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px;font-size:13px;color:var(--muted)}.ds-er b{color:var(--ink);font-size:17px;font-weight:600}
+.ts{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-family:var(--f-ui);font-variant-numeric:tabular-nums}
+.ts-top{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between;font-size:14px;margin-bottom:26px}.ts-top b{font-weight:600}
+.ts-dt{font:inherit;font-size:13px;color:var(--accent);background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.ts-top input{font:inherit;font-size:16px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.ts-bw{position:relative}.ts-bar{display:flex;gap:2px;height:22px;border-radius:5px;overflow:hidden;background:var(--surface)}
+.ts-bar i{display:block;min-width:0}.ts-a{background:var(--ok)}.ts-e{background:var(--bad)}.ts-s{background:var(--line)}
+.ts-cut{position:absolute;left:60%;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink)}.ts-cut span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11.5px;color:var(--ink);white-space:nowrap}
+.ts-lg{display:flex;flex-wrap:wrap;gap:6px 20px;margin:12px 0 0;font-size:13.5px;color:var(--muted)}.ts-lg b{font-size:19px;font-weight:600;color:var(--ink);margin-right:4px}.ts-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+.ts-nt{margin:10px 0 0;font-size:14px}.ts-sim{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px}.ts-sim>span{flex:1 1 180px;min-width:0}.ts-sim small{display:block;font-size:12.5px;color:var(--muted)}
+.ts-mb{height:7px;border-radius:4px;margin:6px 0 4px;max-width:100%}
+.ts-v{flex:0 0 58px;text-align:center;line-height:1.15;font-variant-numeric:tabular-nums}.ts-v b{display:block;font-size:19px;font-weight:600}.ts-v span{font-size:11px;color:var(--muted)}
+.ts-v+.ds-t{flex:1 1 calc(100% - 72px)}@media (min-width:760px){.ts-v+.ds-t{flex-basis:200px}}
+.ds-g.pz{display:flex;flex-wrap:wrap}.ds-g.pz button{flex:0 0 auto}
+.ds-er{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px;font-size:13px;color:var(--muted)}.ds-er+.ds-er{margin-top:8px}.ds-er b{color:var(--ink);font-size:17px;font-weight:600}
 .ds-wk{display:flex;gap:6px;align-items:flex-end}
 .ds-w{flex:1;min-width:0;max-width:64px;display:flex;flex-direction:column;align-items:center;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}.ds-w b{color:var(--ink);font-weight:600}.ds-w i{width:min(24px,80%);background:var(--accent);border-radius:4px 4px 0 0;margin:3px 0 4px}.ds-w i.z{background:var(--line)}
 .ds-lg{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:12.5px;color:var(--muted);margin:0 0 12px}.ds-lg i{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:5px}
@@ -940,7 +953,7 @@ document.querySelector(".panel").addEventListener("click", e=>{
   const b = e.target.closest("button[data-p]"); if (!b || b.disabled) return; const v = b.dataset.p;
   page = v === "first" ? 0 : v === "last" ? 1e9 : page + (+v); renderList(true);
 }));
-/* ---------- Desempenho (tela única: revisão do dia, pontos de atenção, progresso e mapa do programa) ----------
+/* ---------- Desempenho (tela única: painel do TSA, revisão do dia, onde ganhar questões, progresso e mapa) ----------
    Tudo vem do diário S._h (última resposta de cada questão, no ponto principal q.pp); nada aqui apaga respostas.
    "Refazer erradas" e "Revisão do dia" abrem como filtro (S._f), com chaves próprias que não aparecem na aba Filtros:
    "re<ponto>" (erradas do ponto) e "rv<AAAAMMDD>" / "rv<AAAAMMDD>-2" (revisões do dia). */
@@ -983,6 +996,47 @@ function desAtt(D){
   return A;
 }
 
+/* ----- painel do TSA (só no acervo TEA/TSA) -----
+   PESO[p] = questões esperadas do ponto numa prova de 100 (qb/pesos_tsa.json, estimativa de img/ferramentas/pesos_tsa.py).
+   tsaEst(T): retrato em T (s). Cada questão feita vale a média da 1ª com a última resposta (refazer uma errada conta metade) e perde força
+   com o tempo (metade em 180 dias). ph = acerto do ponto puxado para a média da pessoa como se houvesse TSK respostas a mais: no teste com os
+   históricos reais (22/12/2026), menos que isso previa pior que a própria média. c = quanto o ponto já foi testado (10 respostas recentes = 1).
+   Prova de 100 = acertaria + erraria + sem dados; o que não foi testado nunca é contado como acerto. */
+const PESO = {"1": 1.14, "2": 1.2, "3": 1.07, "4": 3.13, "5": 2.67, "6": 1.69, "7": 1.76, "8": 1.14, "9": 2.52, "10": 2.1, "11": 1.93, "12": 2.31, "13": 2.51, "14": 1.67, "15": 2.66, "16": 1.99, "17": 2.24, "18": 1.46, "19": 0.82, "20": 1.44, "21": 1.8, "22": 1.96, "23": 0.79, "24": 1.49, "25": 4.05, "26": 1.93, "27": 1.61, "28": 1.87, "29": 2.14, "30": 1.5, "31": 4.05, "32": 1.06, "33": 2.1, "34": 1.23, "35": 1.4, "36": 1.58, "37": 1.83, "38": 1.98, "39": 1.5, "40": 1.24, "41": 1.46, "42": 3.5, "43": 2.02, "44": 0.94, "45": 2.84, "46": 1.5, "47": 2.36, "48": 2.2, "49": 1.11, "50": 1.54, "51": 1.4, "52": 1.59, "53": 1.26, "54": 0.74, "55": 0.44, "56": 0.56}, TSK = 20, TSMV = 180*86400, CORTE = 60;
+function tsaEst(T){
+  const h = S._h || {}, P = {}, ini = Object.values(h).reduce((m,a)=>a.reduce((x,r)=>r[0] && r[0] < x ? r[0] : x, m), T);   /* sem data (t = 0): vale o início do diário */
+  let sn = 13, st = 20;   /* média da pessoa; parte de 65% enquanto há poucas respostas */
+  Object.keys(PESO).forEach(p=>P[p] = {n: 0, ok: 0});
+  ORDER.forEach(i=>{ const q = Q[i], X = P[q.pp]; let a = X && h[q.id]; if (!a) return; a = a.filter(r=>r[0] <= T); if (!a.length) return;
+    const l = a[a.length-1], v = (a[0][2] + l[2])/2, w = Math.pow(.5, (T - (l[0] || ini))/TSMV); X.n += w; X.ok += w*v; st += w; sn += w*v; });
+  const m = sn/st, R = {P, m, ok: 0, bad: 0, sem: 0, nota: 0, vr: 0};
+  Object.keys(P).forEach(p=>{ const X = P[p], w = PESO[p]; X.w = w; X.c = Math.min(1, X.n/MINR); X.ph = (X.ok + TSK*m)/(X.n + TSK);
+    X.a = w*X.c*X.ph; X.e = w*X.c*(1-X.ph); X.s = w - X.a - X.e;
+    X.g = w*Math.max(.02, .92 - X.ph + .1*(1-X.c));   /* prioridade: questões a ganhar até 92%; o que não foi testado sobe */
+    R.ok += X.a; R.bad += X.e; R.sem += X.s; R.nota += w*X.ph; R.vr += w*X.ph*(1-X.ph) + w*w*(X.ph*(1-X.ph)/(X.n+TSK) + .015*(1-X.c)); });
+  return R;
+}
+/* data da prova: a que a pessoa marcou (S._tsa) ou a 4ª sexta-feira de outubro (padrão de 2026), a próxima que ainda não passou */
+const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+function tsaData(){
+  const hj = iso(new Date()), v = S._tsa && S._tsa.d; if (v && v >= hj) return {d: v, fix: true};
+  for (let y = new Date().getFullYear();; y++) { const d = new Date(y, 9, 1); d.setDate(1 + (5 - d.getDay() + 7)%7 + 21); if (iso(d) >= hj) return {d: iso(d), fix: false}; }
+}
+const tsaSem = () => { const [y,m,d] = tsaData().d.split("-").map(Number), h = new Date(); h.setHours(0,0,0,0); return Math.max(0, Math.round((new Date(y,m-1,d) - h)/864e5)); };   /* dias */
+const n1 = x => (Math.round(x*10)/10).toFixed(1).replace(".", ",");
+/* três partes que somam 100 depois de arredondar */
+function parte100(L){ const f = L.map(Math.floor), o = L.map((x,i)=>[x-f[i], i]).sort((a,b)=>b[0]-a[0]); for (let k = 0, r = 100 - f.reduce((a,b)=>a+b, 0); k < r; k++) f[o[k%o.length][1]]++; return f; }
+/* simulado com a proporção da prova: N questões repartidas pelo peso (a fração que sobra é sorteada na proporção dela), inéditas primeiro */
+function tsaSim(N){
+  const pts = Object.keys(PESO).map(Number).filter(p=>PTI[p]), tot = pts.reduce((s,p)=>s + PESO[p], 0), quota = {}; let r = N;
+  const fr = pts.map(p=>{ const x = N*PESO[p]/tot; quota[p] = Math.floor(x); r -= quota[p]; return [p, x - quota[p]]; });
+  while (r > 0) { let u = Math.random()*fr.reduce((s,x)=>s + x[1], 0), k = 0; while (k < fr.length - 1 && (u -= fr[k][1]) > 0) k++; quota[fr[k][0]]++; fr.splice(k, 1); r--; }
+  const us = pts.filter(p=>quota[p]), set = buildSet(us, N, quota), t = now(), k = "f" + t.toString(36) + Math.random().toString(36).slice(2, 5);
+  FL()[k] = {n: "Simulado TSA · " + dm(new Date()), t, pts: us, ids: set.map(x=>Q[x[0]].id), pt: set.map(x=>x[1]), sim: 1, tsa: 1, r: {}, el: 0, fim: 0, u: t};
+  save(); openSess(k);
+}
+const tsaSims = () => Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && f.tsa && Array.isArray(f.ids)).sort((a,b)=>b[1].t-a[1].t);
+
 /* ----- revisão do dia: 10 questões de um ponto, escolhido pelo histórico ----- */
 const RVN = 10;
 const dayKey = d => String(d.getFullYear()) + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
@@ -991,9 +1045,10 @@ const rvAll = () => Object.entries(S._f || {}).filter(([k,f])=>isRv(k) && f && !
 const rvHoje = () => { const t = "rv" + dayKey(new Date()); return rvAll().filter(([k])=>k === t || k.startsWith(t + "-")).sort((a,b)=>a[1].t-b[1].t); };
 const rvFeitas = f => fIdx(f).filter(i=>((f.r||{})[id(i)]||{}).pick != null).length;
 let RVX = 0;   /* "Trocar tema": quantos temas pular */
-/* tema: o ponto mais fraco que não esteve nas últimas revisões (assim os temas se alternam) */
+/* tema: o ponto com mais questões a ganhar no TSA (no R+ Dor, o mais fraco) que não esteve nas últimas revisões (assim os temas se alternam) */
 function rvTemas(D){
-  const all = Object.values(D.P).filter(X=>X.n && X.tot >= RVN), J = all.filter(X=>X.n >= MINR), L = (J.length ? J : all).sort((a,b)=>a.sm-b.sm || a.p-b.p);
+  const all = Object.values(D.P).filter(X=>X.n && X.tot >= RVN), J = all.filter(X=>X.n >= MINR), E = AC === "tea" ? tsaEst(now()).P : null,
+    L = E ? Object.values(D.P).filter(X=>E[X.p] && X.tot >= RVN).sort((a,b)=>E[b.p].g-E[a.p].g) : (J.length ? J : all).sort((a,b)=>a.sm-b.sm || a.p-b.p);
   const rec = rvAll().sort((a,b)=>b[1].t-a[1].t).map(([k,f])=>f.pts[0]), fora = new Set(rec.slice(0, Math.min(5, L.length-1)));
   return L.filter(X=>!fora.has(X.p)).concat(L.filter(X=>fora.has(X.p)));
 }
@@ -1013,6 +1068,7 @@ function rvMonta(X){
 function rvCria(X){
   const ids = rvMonta(X); if (!ids.length) return;
   const base = "rv" + dayKey(new Date()), t = now(); let k = base, j = 1; while (FL()[k] && !FL()[k].del) k = base + "-" + (++j);   /* os dois acervos dividem as chaves do dia */
+  rvHoje().forEach(([j,f])=>{ if (!rvFeitas(f)) FL()[j] = {del: 1, u: t}; });   /* a de hoje que nem começou dá lugar a esta */
   rvAll().sort((a,b)=>b[1].t-a[1].t).slice(20).forEach(([k])=>{ FL()[k] = {del: 1, u: t}; });   /* guarda só as últimas */
   FL()[k] = {n: "Revisão do dia · " + ptShort(X.p), t, pts: [X.p], ids: ids.map(id), pt: ids.map(()=>X.p), sim: 0, r: {}, el: 0, fim: 0, u: t};
   RVX = 0; save(); openSess(k);
@@ -1032,22 +1088,51 @@ function rzDoPonto(X){
 let DESP = null;   /* ponto aberto no mapa */
 function openDes(topo){
   document.querySelectorAll(".perf").forEach(x=>x.remove());
-  const D = desData(), att = desAtt(D);
+  const D = desData(), tea = AC === "tea", att = tea ? [] : desAtt(D), E = tea ? tsaEst(now()) : null;
   const o = document.createElement("div"); o.className = "perf des"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Desempenho");
   const close = () => { o.remove(); document.body.classList.remove("noscroll"); };
   const erros = X => { const L = secBad(X); return L.length ? `<div class="ds-sec">${L.map(g=>`<button type="button" class="ds-ln" data-f="${esc(g.f)}" data-s="${esc(g.s)}">${g.t}</button> <span class="ds-n">errou ${g.bad} de ${g.n}</span>`).join(`<span class="ds-sp"> · </span>`)}</div>` : ""; };
   const bRe = (X, pri) => X.bad.length ? `<button class="btn${pri?" primary":""}" type="button" data-re="${X.p}">Refazer ${X.bad.length === 1 ? "a errada" : "erradas (" + X.bad.length + ")"}</button>` : "";
   const bRz = X => rzDoPonto(X) ? `<button class="btn" type="button" data-rz="${X.p}">Resumo</button>` : "";
+  const vale = p => E && E.P[p] ? `~${n1(E.P[p].w)} na prova · ` : "", acerto = X => X.n >= MINR ? `${X.pc}% de acerto em ${X.n}` : X.n ? `só ${X.n} ${X.n === 1 ? "resposta" : "respostas"}` : "ainda não testado";
   const revisao = () => {
-    const H1 = rvHoje(), ab = H1.find(([k,f])=>rvFeitas(f) < fIdx(f).length);
-    let s = H1.filter(x=>x !== ab).map(([k,f])=>{ const ids = fIdx(f), c = ids.filter(i=>((f.r||{})[id(i)]||{}).pick === Q[i].a).length;
+    const H1 = rvHoje(), ab = H1.filter(([k,f])=>rvFeitas(f) < fIdx(f).length);
+    let s = H1.filter(x=>!ab.includes(x)).map(([k,f])=>{ const ids = fIdx(f), c = ids.filter(i=>((f.r||{})[id(i)]||{}).pick === Q[i].a).length;
       return `<div class="ds-rv feita"><div class="ds-t"><b>✓ ${escH(ptShort(f.pts[0]))}</b><span>Feita hoje · ${c} de ${ids.length} certas</span></div><div class="ds-b"><button class="btn" type="button" data-rv="${k}">Ver</button></div></div>`; }).join("");
-    if (ab) { const f = ab[1], n = fIdx(f).length, r = rvFeitas(f);
-      return s + `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(f.pts[0]))}</b><span>${r} de ${n} respondidas</span><div class="fi-p"><i style="width:${pc(r,n)}%"></i></div></div><div class="ds-b">${r ? "" : `<button class="btn" type="button" data-troca="${ab[0]}">Trocar tema</button>`}<button class="btn primary" type="button" data-rv="${ab[0]}">${r ? "Continuar" : "Começar"}</button></div></div>`; }
+    s += ab.map(([k,f])=>{ const n = fIdx(f).length, r = rvFeitas(f);
+      return `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(f.pts[0]))}</b><span>${r} de ${n} respondidas</span><div class="fi-p"><i style="width:${pc(r,n)}%"></i></div></div><div class="ds-b">${r ? "" : `<button class="btn" type="button" data-troca="${k}">Trocar tema</button>`}<button class="btn primary" type="button" data-rv="${k}">${r ? "Continuar" : "Começar"}</button></div></div>`; }).join("");
+    if (ab.length) return s;
     const T = rvTemas(D);
     if (!T.length) return s;
     const X = T[RVX % T.length];
-    return s + `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${RVN} questões · ${X.pc}% de acerto no ${AC === "dor" ? "tema" : "ponto"}</span></div><div class="ds-b">${T.length > 1 ? `<button class="btn" type="button" data-troca="">Trocar tema</button>` : ""}<button class="btn${H1.length ? "" : " primary"}" type="button" data-novo="${X.p}">${H1.length ? "Fazer mais uma" : "Começar"}</button></div></div>`;
+    return s + `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${RVN} questões · ${tea ? vale(X.p) + acerto(X) : `${X.pc}% de acerto no tema`}</span></div><div class="ds-b">${T.length > 1 ? `<button class="btn" type="button" data-troca="">Trocar tema</button>` : ""}<button class="btn${H1.length ? "" : " primary"}" type="button" data-novo="${X.p}">${H1.length ? "Fazer mais uma" : "Começar"}</button></div></div>`;
+  };
+  /* prova de 100 questões: acertaria, erraria e sem dados */
+  const barra = (...L) => L.map((v,k)=>v > .005 ? `<i class="ts-${"aes"[k]}" style="flex:${v.toFixed(3)} 0 0"></i>` : "").join("");
+  const painel = () => {
+    const [a, e, s] = parte100([E.ok, E.bad, E.sem]), dt = tsaData(), dias = tsaSem(), sd = Math.sqrt(E.vr)*1.28, L = tsaSims(), ab = L.find(([k,f])=>!f.fim), ul = L.filter(([k,f])=>f.fim).slice(0, 3);
+    const nota = f => pc(fIdx(f).filter(i=>((f.r||{})[id(i)]||{}).pick === Q[i].a).length, fIdx(f).length);
+    return `<div class="ts"><div class="ts-top"><b>${dias > 13 ? `Faltam ${Math.round(dias/7)} semanas` : dias > 1 ? `Faltam ${dias} dias` : dias ? "É amanhã" : "É hoje"}</b><button type="button" class="ts-dt" id="ts-dt">${dt.d.split("-").reverse().join("/")}${dt.fix ? "" : " (provável)"}</button></div>
+      <div class="ts-bw" role="img" aria-label="Em 100 questões: ${a} acertaria, ${e} erraria, ${s} sem dados; mínimo para passar, ${CORTE}"><div class="ts-bar">${barra(E.ok, E.bad, E.sem)}</div><div class="ts-cut"><span>mínimo ${CORTE}</span></div></div>
+      <div class="ts-lg"><span><i class="ts-a"></i><b>${a}</b>acertaria</span><span><i class="ts-e"></i><b>${e}</b>erraria</span><span><i class="ts-s"></i><b>${s}</b>sem dados</span></div>
+      ${s <= 25 ? `<p class="ts-nt">Nota estimada: <b>${Math.round(E.nota)}</b> (entre ${Math.max(0, Math.round(E.nota - sd))} e ${Math.min(100, Math.round(E.nota + sd))})</p>` : ""}
+      <div class="ts-sim"><span>Simulado na proporção da prova${ul.length ? `<small>${ul.map(([k,f])=>`${dm(new Date(f.t*1000))}: ${nota(f)}%`).join(" · ")}</small>` : ""}</span><div class="ds-b">${ab ? `<button class="btn" type="button" data-rv="${ab[0]}">Continuar o aberto</button>` : ""}<button class="btn" type="button" data-sim="50">50 questões</button><button class="btn" type="button" data-sim="100">100 questões</button></div></div></div>`;
+  };
+  const ganhar = () => Object.values(D.P).filter(X=>E.P[X.p]).sort((a,b)=>E.P[b.p].g-E.P[a.p].g).slice(0, 5).map(X=>{ const Y = E.P[X.p];
+    return `<div class="ds-at"><div class="ts-v"><b>~${n1(Y.w)}</b><span>na prova</span></div><div class="ds-t"><b>${escH(ptShort(X.p))}</b><div class="ts-bar ts-mb" style="width:${Math.round(100*Y.w/Math.max(...Object.values(PESO)))}%">${barra(Y.a, Y.e, Y.s)}</div><span>${acerto(X)}</span>${erros(X)}</div><div class="ds-b"><button class="btn" type="button" data-novo="${X.p}">Treinar 10</button>${bRe(X)}${bRz(X)}</div></div>`; }).join("");
+  /* evolução: quantas das 100 acertaria no fim de cada semana + questões novas da semana */
+  const evolucao = () => {
+    const ws = Object.keys(D.wk).map(Number).sort((a,b)=>a-b); if (!ws.length) return "";
+    const atual = weekStart(Date.now()/1000).getTime(), L = []; let w = atual;
+    while (L.length < 8 && w >= ws[0] - 36e5) { L.unshift(w); w = weekStart(w/1000 - 3*86400).getTime(); }
+    return `<div class="ds-lab">Acertaria, em 100 · questões novas na semana</div><div class="ds-wk">${L.map(w=>{ const f = weekStart(w/1000 + 10*86400).getTime()/1000 - 1, v = Math.round(w === atual ? E.ok : tsaEst(f).ok);
+      return `<div class="ds-w"><b>${v}</b><i style="height:${Math.max(2, Math.round(v*.9))}px"></i><span>${w === atual ? "atual" : dm(new Date(w))}</span><span>+${(D.wk[w]||{n:0}).n}</span></div>`; }).join("")}</div>`;
+  };
+  /* ritmo: questões novas por semana nas últimas 4 (ou desde a primeira) × o necessário para fechar o banco até a prova */
+  const ritmo = () => {
+    const t = now(), sem = tsaSem()/7, falta = Object.values(D.P).reduce((s,X)=>s + X.tot - X.n, 0), F1 = ORDER.map(i=>((S._h||{})[id(i)]||[])[0]).filter(r=>r && r[0]).map(r=>r[0]); if (!F1.length || sem < 1) return "";
+    const ini = Math.min(...F1), per = Math.min(4, Math.max(1, (t - ini)/604800)), v = Math.round(F1.filter(x=>x > t - per*604800).length/per), alvo = Math.ceil(falta/sem);
+    return `<div class="ds-er"><span><b>${v}</b> novas por semana</span>${falta ? `<span><b>${alvo}</b> para fechar o banco até a prova</span>` : ""}</div>`;
   };
   const semanas = () => {
     const ws = Object.keys(D.wk).map(Number).sort((a,b)=>a-b); if (!ws.length) return "";
@@ -1059,22 +1144,28 @@ function openDes(topo){
   const STN = ["Não comecei", "Poucas respostas", "Fraco", "A consolidar", "Firme"];
   const det = () => { const X = D.P[DESP]; if (!X) return "";
     const novas = X.tot - X.n;
-    return `<div class="ds-det"><div class="ds-t"><b>${escH(ptName(X.p))}</b><span>${X.n ? `${STN[X.st]} · ${X.pc}% de acerto · ` : ""}${X.n} de ${X.tot} feitas${X.bad.length ? ` · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"}` : ""}</span>${erros(X)}</div><div class="ds-b">${bRe(X)}${novas ? `<button class="btn" type="button" data-nv="${X.p}">Fazer novas</button>` : ""}${bRz(X)}</div></div>`; };
-  const mapa = () => Object.keys(D.me).filter(m=>m !== "—").sort().map(m=>`${AC === "dor" ? "" : `<div class="ds-lab">${m}</div>`}<div class="ds-g">${Object.values(D.P).filter(X=>(PTI[X.p]||{}).me === m).sort((a,b)=>a.p-b.p).map(X=>`<button type="button" class="k${X.st}" data-pt="${X.p}" aria-pressed="${DESP === X.p}" aria-label="${esc(ptName(X.p))}: ${STN[X.st].toLowerCase()}" title="${esc(ptShort(X.p))}">${pNum(X.p)}</button>`).join("")}</div>${DESP && (PTI[DESP]||{}).me === m ? det() : ""}`).join("");
+    return `<div class="ds-det"><div class="ds-t"><b>${escH(ptName(X.p))}</b><span>${vale(X.p)}${X.n ? `${STN[X.st]} · ${X.pc}% de acerto · ` : ""}${X.n} de ${X.tot} feitas${X.bad.length ? ` · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"}` : ""}</span>${erros(X)}</div><div class="ds-b">${tea ? `<button class="btn" type="button" data-novo="${X.p}">Treinar 10</button>` : ""}${bRe(X)}${novas ? `<button class="btn" type="button" data-nv="${X.p}">Fazer novas</button>` : ""}${bRz(X)}</div></div>`; };
+  const mapa = () => Object.keys(D.me).filter(m=>m !== "—").sort().map(m=>`${AC === "dor" ? "" : `<div class="ds-lab">${m}</div>`}<div class="ds-g${tea ? " pz" : ""}">${Object.values(D.P).filter(X=>(PTI[X.p]||{}).me === m).sort((a,b)=>a.p-b.p).map(X=>`<button type="button" class="k${X.st}" data-pt="${X.p}" aria-pressed="${DESP === X.p}" aria-label="${esc(ptName(X.p))}: ${STN[X.st].toLowerCase()}" title="${esc(ptShort(X.p))}"${E && E.P[X.p] ? ` style="width:${Math.round(32 + 16*E.P[X.p].w)}px"` : ""}>${pNum(X.p)}</button>`).join("")}</div>${DESP && (PTI[DESP]||{}).me === m ? det() : ""}`).join("");
   let h = `<div class="in"><div class="perf-h"><h2>Desempenho${AC === "dor" ? " · R+ Dor" : ""}</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>`;
-  if (!D.n) h += `<div class="empty">Nenhuma resposta ainda.</div>`;
+  if (tea) h += `<h3 class="hist-h">Prova do TSA</h3><div id="ts-box">${painel()}</div>`;
+  if (!D.n && !tea) h += `<div class="empty">Nenhuma resposta ainda.</div>`;
   else {
     h += `<h3 class="hist-h">Revisão do dia</h3><div id="ds-rv">${revisao()}</div>`;
-    h += `<h3 class="hist-h">Precisa de atenção</h3>` + (att.length ? att.map(X=>`<div class="ds-at"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${X.pc}% de acerto · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"} em ${X.n}</span>${erros(X)}</div><div class="ds-b">${bRe(X)}${bRz(X)}</div></div>`).join("")
+    if (tea) h += `<h3 class="hist-h">Onde ganhar mais questões</h3>` + ganhar();
+    else h += `<h3 class="hist-h">Precisa de atenção</h3>` + (att.length ? att.map(X=>`<div class="ds-at"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${X.pc}% de acerto · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"} em ${X.n}</span>${erros(X)}</div><div class="ds-b">${bRe(X)}${bRz(X)}</div></div>`).join("")
       : `<p class="perf-note">${Object.values(D.P).some(X=>X.n >= MINR) ? `Nenhum ${AC === "dor" ? "tema" : "ponto"} abaixo de 80%.` : `Ainda não há ${AC === "dor" ? "tema" : "ponto"} com 10 respostas.`}</p>`);
     h += `<h3 class="hist-h">Meu progresso</h3><div class="ds-pg"><div><div class="ds-lab">Quanto do banco já fiz</div>${Object.keys(D.me).filter(m=>m !== "—").sort().map(m=>{ const M = D.me[m], p = pc(M.r, M.n); return `<div class="ds-cv"><span>${m}</span><div class="perf-bar"><i style="width:${p}%"></i></div><span>${p}% · ${M.r}/${M.n}</span></div>`; }).join("")}
-      <div class="ds-er"><span><b>${D.fix}</b> ${D.fix === 1 ? "errada corrigida" : "erradas corrigidas"}</span><span><b>${D.bad}</b> para refazer</span></div></div><div>${semanas()}</div></div>`;
+      <div class="ds-er"><span><b>${D.fix}</b> ${D.fix === 1 ? "errada corrigida" : "erradas corrigidas"}</span><span><b>${D.bad}</b> para refazer</span></div>${tea ? ritmo() : ""}</div><div>${tea ? evolucao() : semanas()}</div></div>`;
   }
   h += `<h3 class="hist-h">${AC === "dor" ? "Mapa dos temas" : "Mapa do programa"}</h3><div class="ds-lg">${[["k2","Fraco (até 69%)"],["k3","A consolidar (70–84%)"],["k4","Firme (85% ou mais)"],["k1","Menos de 10 respostas"],["k0","Não comecei"]].map(x=>`<span><i class="${x[0]}"></i>${x[1]}</span>`).join("")}</div><div id="ds-map">${mapa()}</div></div>`;
   o.innerHTML = h;
   o.addEventListener("click", e=>{
     const c = s => e.target.closest(s); let b;
     if (c("#perf-x")) { close(); return; }
+    if (c("#ts-dt")) { const d = tsaData().d; c("#ts-dt").outerHTML = `<input type="date" id="ts-in" value="${d}" min="${iso(new Date())}" aria-label="Data da prova">`; const n = o.querySelector("#ts-in"); n.focus();
+      const fim = () => { if (!n.isConnected || n.dataset.f) return; n.dataset.f = "1"; if (n.value && n.value !== d && n.value >= iso(new Date())) { S._tsa = {d: n.value, u: now()}; save(); } openDes(); };
+      n.addEventListener("blur", fim); n.addEventListener("keydown", ev=>{ if (ev.key === "Enter") { ev.preventDefault(); fim(); } }); return; }
+    if (b = c("[data-sim]")) { close(); tsaSim(+b.dataset.sim); return; }
     if (b = c("[data-troca]")) { const k = b.dataset.troca; if (k) { FL()[k] = {del: 1, u: now()}; save(); } RVX++; o.querySelector("#ds-rv").innerHTML = revisao(); const n = o.querySelector("[data-troca]"); if (n) n.focus(); return; }
     if (b = c("[data-novo]")) { close(); rvCria(D.P[+b.dataset.novo]); return; }
     if (b = c("[data-rv]")) { close(); openSess(b.dataset.rv); return; }
@@ -1218,7 +1309,7 @@ let armed = false;
 document.getElementById("btn-reset").addEventListener("click", ()=>{
   const m = document.getElementById("reset-confirm");
   if (!armed) { armed = true; m.hidden = false; m.textContent = "Toque de novo para confirmar. O histórico do Desempenho fica guardado" + (AC === "dor" ? ", e as questões que também são do TEA/TSA não mudam." : "."); setTimeout(()=>{ armed=false; m.hidden=true; }, 4000); return; }
-  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (IDX[k] != null && !apaga(IDX[k])) keep[k] = S[k]; else if (S[k] && S[k].m) keep[k] = {m:1}; }); const ol = AC === "dor" ? "_last" : "_lastd"; if (S[ol]) keep[ol] = S[ol]; if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; if (S._f) keep._f = S._f; if (S._nv) keep._nv = S._nv; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
+  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (IDX[k] != null && !apaga(IDX[k])) keep[k] = S[k]; else if (S[k] && S[k].m) keep[k] = {m:1}; }); const ol = AC === "dor" ? "_last" : "_lastd"; if (S[ol]) keep[ol] = S[ol]; if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; if (S._f) keep._f = S._f; if (S._nv) keep._nv = S._nv; if (S._tsa) keep._tsa = S._tsa; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
 });
 
 let armedF = false;
@@ -1341,7 +1432,7 @@ function useMap(){
   return m;
 }
 function candidates(pts){ const c = {}; pts.forEach(p=>c[p] = []); QP.forEach((ps,i)=>ps.forEach(p=>{ if (c[p]) c[p].push(i); })); return c; }
-function buildSet(pts, N){
+function buildSet(pts, N, cota){   /* cota {ponto: n}: simulado na proporção da prova; sem ela, partes iguais */
   const U = useMap(), key = i => U[Q[i].id] || 0, cand = candidates(pts), chosen = new Set(), out = [];
   const pick = (list, n) => {
     const res = []; if (n <= 0) return res;
@@ -1353,6 +1444,7 @@ function buildSet(pts, N){
   };
   const cap = {}, quota = {}; pts.forEach(p=>{ cap[p] = cand[p].length; quota[p] = 0; });
   let left = N, sh = shuffle(pts.slice()), moved = true;
+  if (cota) pts.forEach(p=>{ quota[p] = Math.min(cota[p] || 0, cap[p]); left -= quota[p]; });
   while (left > 0 && moved) { moved = false; for (const p of sh) if (left > 0 && quota[p] < cap[p]) { quota[p]++; left--; moved = true; } }
   pts.slice().sort((a,b)=>cap[a]-cap[b]).forEach(p=>pick(cand[p], quota[p]).forEach(i=>{ chosen.add(i); out.push([i, p]); }));
   if (out.length < N) {   /* questões que valem para mais de um ponto: completa com o que sobrou */
@@ -2178,6 +2270,7 @@ function junta(local, remote){
       out._h = o; return; }
     if (k === "_hs") { out._hs = 1; return; }
     if (k === "_nv") { out._nv = Math.max(+local._nv || 0, +(remote||{})._nv || 0); return; }   /* notificações vistas: vale a mais recente */
+    if (k === "_tsa") { const R = (remote||{})._tsa; if (!R || +(local._tsa||{}).u > +R.u) out._tsa = local._tsa; return; }   /* data da prova do TSA: vale a marcada por último */
     if (k === "_f") {   /* filtros criados: junta os dois lados; em cada filtro vale a versão mudada por último (u) */
       const o = Object.assign({}, (remote||{})._f || {});
       Object.entries(local._f || {}).forEach(([id, v]) => { if (!o[id] || (v && +v.u > +o[id].u)) o[id] = v; });
