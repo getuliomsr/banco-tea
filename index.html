@@ -709,9 +709,9 @@ function paint(i){
 /* Enunciado com itens numerados na mesma linha ("… : 1- A 2- B 3- C"): quebra a linha antes de cada item, só na tela
    (o texto guardado não muda; reporte #216). Exige a sequência 1, 2, 3… no mesmo estilo e pula o que já tem <br>. */
 function itensS(s){
-  if (!s || /<br\s*\/?>\s*\(?1\s*[-–)]/.test(s)) return s;
-  const re = /(^|[\s:?.;])(\d)\s?([-–)])\s/g, pos = []; let m, nx = 1, est = null;
-  while ((m = re.exec(s))) { if (+m[2] === nx && (est === null || m[3] === est)) { est = m[3]; pos.push(m.index + m[1].length); nx++; } }
+  if (!s || /<br\s*\/?>\s*\(?1\s*[-–.)]/.test(s)) return s;
+  const re = /(^|[\s:?.;])(\d)(?:\s?([-–)])|(\.))\s/g, pos = []; let m, nx = 1, est = null;
+  while ((m = re.exec(s))) { const sep = m[3] || m[4]; if (+m[2] === nx && (est === null || sep === est)) { est = sep; pos.push(m.index + m[1].length); nx++; } }
   if (pos.length < 3) return s;
   let out = "", ini = 0;
   pos.forEach(k=>{ out += s.slice(ini, k).replace(/\s+$/, "") + "<br>"; ini = k; });
@@ -1658,7 +1658,8 @@ const RZLIST = [
   ["recuperacao-pos-anestesica",[19,36],"Recuperação pós-anestésica"],
   ["anestesia-oftalmologia",[35],"Anestesia para oftalmologia"],
   ["anestesia-urologia",[30],"Anestesia em urologia"],
-  ["hemostasia-anticoagulacao",[28],"Hemostasia e anticoagulação"]
+  ["hemostasia-anticoagulacao",[28],"Hemostasia e anticoagulação"],
+  ["sistema-nervoso",[8],"Sistema nervoso central e autônomo"]
 ];
 const RESUMOS = {}; RZLIST.forEach(r=>RESUMOS[r[0]] = r[2]);
 const RZ = {};
