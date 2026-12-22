@@ -92,6 +92,7 @@ h1{font-family:var(--f-text);font-weight:600;font-size:clamp(25px,5vw,33px);line
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--f-mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .stats b{color:var(--ink);font-weight:500}
 .frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.frow[hidden]{display:none}
 .flabel{font-size:12px;color:var(--muted);min-width:76px}
 .chip{font:500 13px/1 var(--f-ui);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 11px;border-radius:999px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
@@ -354,6 +355,13 @@ body.tabf .panel,body.tabf .pager,body.tabf #list,body.tabf .resets{display:none
 #bview{margin-top:14px}
 body.tabb .panel,body.tabb .pager,body.tabb #list,body.tabb .resets,body.tabb #fview,body.tabb .sbar{display:none}
 .tabs button[hidden]{display:none}
+/* acervo: TEA/TSA ou R+ Dor (listas, estatísticas, filtros e desempenho separados) */
+.acv{display:flex;gap:18px;margin:16px 0 -6px;padding:0 4px}
+.acv[hidden]{display:none}
+.acv button{font:600 15px/1 var(--f-ui);padding:8px 2px;border:0;border-bottom:2.5px solid transparent;background:none;color:var(--muted);cursor:pointer}
+.acv button[aria-pressed="true"]{color:var(--ink,inherit);border-bottom-color:var(--accent)}
+.acv button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.tabb .acv{display:none}
 .tabs.t4{grid-template-columns:repeat(4,1fr)}
 @media (max-width:420px){.tabs.t4 button{font-size:13px;padding:10px 4px}}
 #aview{margin-top:14px}
@@ -474,7 +482,7 @@ a.bib-cap:hover .t{color:var(--accent)}
 
 <div class="wrap">
   <header class="top">
-    <div class="hrow"><h1>Banco de Questões <span class="eyebrow">TEA · TSA</span></h1><button class="tbtn" id="theme-btn" type="button" aria-label="Alternar modo claro/escuro" title="Modo claro/escuro"></button></div>
+    <div class="hrow"><h1>Banco de Questões</h1><button class="tbtn" id="theme-btn" type="button" aria-label="Alternar modo claro/escuro" title="Modo claro/escuro"></button></div>
     <div class="acct" id="acct"></div>
     <nav class="nav" aria-label="Seções">
       <button type="button" id="rz-btn" aria-expanded="false" aria-controls="rz">Resumos</button><button type="button" id="perf-btn">Desempenho</button><button type="button" id="rep-btn">Reportes</button><button type="button" id="nt-btn" hidden aria-label="Notificações" title="Notificações: seus reportes resolvidos"><svg class="bell" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.5A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.5L18 12.6V9a6 6 0 0 0-6-6zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0z" fill="currentColor"/></svg></button>
@@ -482,6 +490,7 @@ a.bib-cap:hover .t{color:var(--accent)}
     <details class="rz" id="rz"><summary>Resumos <span class="src" id="rz-n"></span></summary><div class="rzs"><input id="rzq" type="search" placeholder="Buscar em todos os resumos (ex.: Aldrete, cloroprocaína)" autocomplete="off" spellcheck="false" aria-label="Buscar em todos os resumos"><div class="rzs-n" id="rzs-n" hidden></div><div class="rzs-res" id="rzs-res"></div></div><div class="rz-grid" id="rz-links"></div></details>
   </header>
 
+  <div class="acv" id="acv" role="group" aria-label="Acervo" hidden><button type="button" data-ac="tea">TEA · TSA</button><button type="button" data-ac="dor">R+ Dor</button></div>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="q">Questões</button><button type="button" role="tab" data-tab="f">Filtros</button><button type="button" role="tab" data-tab="b">Biblioteca</button><button type="button" role="tab" data-tab="a" hidden>Admin</button></div>
   <div class="sbar" id="sbar" hidden></div>
   <section id="fview" hidden></section>
@@ -554,14 +563,29 @@ const IDX = {}; Q.forEach((q,i)=>IDX[q.id]=i);
 /* Ordem de exibição: pelo programa da SBA (ME1 → ME3, ponto a ponto), mantendo a ordem original dentro de cada ponto.
    O ID (p001…) não muda: é ele que guarda o histórico. O número mostrado é a posição na lista filtrada. */
 const PT = q => { if (q.pp) return q.pp; const t = (q.g||[]).find(x=>/^(?:ME\d|TSA) › Ponto \d+/.test(x)); return t ? +t.match(/Ponto (\d+)/)[1] : 999; };
-const ORDER = Q.map((q,i)=>i).sort((a,b)=>PT(Q[a])-PT(Q[b]) || a-b);
+/* Acervos: "tea" (TEA/TSA) e "dor" (R+ Dor). Uma questão pode estar nos dois (q.pp ≤ 100 e q.pd): a resposta é uma só e conta nos dois.
+   q.pp > 100 = só do R+ Dor; q.pd = 100 + tema (qb/sba.py). Tudo na tela (lista, números, filtros, desempenho) usa só o acervo atual. */
+const DAREA = "R+ Dor";
+let AC = "tea"; try { if (localStorage.getItem(KEY + "-ac") === "dor" && Q.some(q=>q.pd)) AC = "dor"; } catch(e) {}
+const inA = q => AC === "dor" ? !!q.pd : PT(q) <= 100 || PT(q) === 999;
+const PP = q => AC === "dor" ? q.pd : q.pp;   /* ponto principal no acervo atual */
+const gA = q => q.g.filter(t=>(areaOf(t) === DAREA) === (AC === "dor"));   /* tags do acervo atual */
+const tagPt = t => { const m = /(Ponto|Tema) (\d+)\b/.exec(t); return m ? (m[1] === "Tema" ? 100 : 0) + +m[2] : null; };
+const pNum = p => p > 100 ? p - 100 : p, pLab = p => (p > 100 ? "Tema " : "Ponto ") + pNum(p);
+const lastK = () => AC === "dor" ? "_lastd" : "_last";   /* última questão respondida, por acervo */
+const TODAS = Q.map((q,i)=>i).sort((a,b)=>PT(Q[a])-PT(Q[b]) || a-b);
+let ORDER = [];
+function ordena(){ ORDER = TODAS.filter(i=>inA(Q[i])); if (AC === "dor") ORDER.sort((a,b)=>Q[a].pd-Q[b].pd || String(Q[a].da).localeCompare(String(Q[b].da),"pt") || a-b); }
+ordena();
 let POS = {};
-const F0 = () => ({area:"all", sub:"all", lvl:"all", st:"all", og:"all", tr:null});   /* tr = treino {n: nome, ids: [pNNN…]} aberto pelas Notificações */
+const A0 = () => AC === "dor" ? DAREA : "all";
+const F0 = () => ({area:A0(), sub:"all", lvl:"all", st:"all", og:"all", tr:null});   /* tr = treino {n: nome, ids: [pNNN…]} aberto pelas Notificações */
 let S = {}, F = Object.assign(F0(), {ord:"prog", seed:1}), page = 0;
 try { S = JSON.parse(localStorage.getItem(KEY) || "null") || null; } catch(e) { S = null; }
 if (!S) { S = {}; try { const o = JSON.parse(localStorage.getItem(OLD) || "null"); if (o) { Object.keys(o).forEach(k=>{ if (/^\d+$/.test(k)) S["p"+String(+k+1).padStart(3,"0")] = o[k]; }); } } catch(e) {} }
 try { const f = JSON.parse(localStorage.getItem(KEY + "-f") || "null"); if (f) F = Object.assign(F, f); } catch(e) {}
 if (F.sub !== "all" && !Array.isArray(F.sub)) F.sub = F.sub ? [F.sub] : "all";
+if ((F.area === DAREA) !== (AC === "dor")) { F.area = A0(); F.sub = "all"; }
 F.og = "all";   /* filtro por origem retirado (04/12) */
 try { const pp = +localStorage.getItem(KEY + "-pp"); if ([10,20,50,100].includes(pp)) PAGE = pp; } catch(e) {}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} SYNC.push(S); }
@@ -617,10 +641,10 @@ function filtered(){
   const AFf = AF();
   if (AFf) { const L1 = AFf.ids.map(k=>IDX[k]).filter(i=>i!=null); return SBAD && !simOn() ? L1.filter(i=>status(i)!=="ok") : L1; }
   const TR = F.tr && Array.isArray(F.tr.ids) ? new Set(F.tr.ids) : null;
-  const L0 = ORDER.filter(i=>{
+  const L0 = (TR ? TODAS : ORDER).filter(i=>{   /* treino (Notificações): questões dos dois acervos */
     const q = Q[i];
     if (TR && !TR.has(q.id)) return false;
-    if (F.area !== "all") {
+    if (F.area !== "all" && !(TR && F.area === A0())) {
       const tags = q.g.filter(t=>areaOf(t)===F.area);
       if (!tags.length) return false;
       if (F.sub !== "all" && !tags.some(t=>F.sub.includes(subOf(t)))) return false;
@@ -635,28 +659,29 @@ function filtered(){
   if (F.ord === "rand") { const r = {}; L0.forEach(i=>r[i]=hash(F.seed + ":" + Q[i].id)); return L0.slice().sort((a,b)=>r[a]-r[b] || a-b); }
   if (F.area === "all") return L0;
   /* com uma área escolhida, ordena pelos pontos dessa área */
-  const pa = i => { const t = Q[i].g.find(x=>areaOf(x)===F.area && /Ponto \d+/.test(x)); return t ? +t.match(/Ponto (\d+)/)[1] : 999; };
+  const pa = i => { const t = Q[i].g.find(x=>areaOf(x)===F.area && tagPt(x) != null); return t ? tagPt(t) : 999; };
   const pos = {}; L0.forEach((i,k)=>pos[i]=k);
   return L0.slice().sort((a,b)=>pa(a)-pa(b) || pos[a]-pos[b]);
 }
 
-const ptNum = s => { const m = /^Ponto (\d+)/.exec(s); return m ? +m[1] : null; };
+const ptNum = s => /^(Ponto|Tema) \d+/.test(s) ? pNum(tagPt(s)) : null;
 function rangeTxt(ns){ const a = [...new Set(ns)].sort((x,y)=>x-y), out = []; for (let k = 0; k < a.length; k++) { let j = k; while (j+1 < a.length && a[j+1] === a[j]+1) j++; out.push(j - k >= 2 ? a[k] + "–" + a[j] : j > k ? a[k] + ", " + a[j] : String(a[k])); k = j; } return out.join(", "); }
-function subTxt(L){ if (L.length === 1) return L[0]; const ns = L.map(ptNum); return ns.every(n=>n!=null) ? "Pontos " + rangeTxt(ns) : L.join(" · "); }
+function subTxt(L){ if (L.length === 1) return L[0]; const ns = L.map(ptNum); return ns.every(n=>n!=null) ? (AC === "dor" ? "Temas " : "Pontos ") + rangeTxt(ns) : L.join(" · "); }
 function renderFilters(){
-  const areas = {}; Q.forEach(q=>{ new Set(q.g.map(areaOf)).forEach(a=>areas[a]=(areas[a]||0)+1); });
+  const areas = {}; ORDER.forEach(i=>{ new Set(gA(Q[i]).map(areaOf)).forEach(a=>areas[a]=(areas[a]||0)+1); });
   const order = Object.keys(areas).sort((a,b)=>a.localeCompare(b,"pt",{numeric:true}));
   if (F.area !== "all" && !areas[F.area]) { F.area = "all"; F.sub = "all"; saveF(); }
-  const fa = document.getElementById("f-area");
+  const fa = document.getElementById("f-area"); fa.hidden = AC === "dor";
   fa.innerHTML = `<span class="flabel">Área</span><button class="chip" data-g="area" data-v="all">Todas</button>` + order.map(a=>`<button class="chip" data-g="area" data-v="${esc(a)}">${a} <span class="src">${areas[a]}</span></button>`).join("");
   const fs = document.getElementById("f-sub");
   if (F.area === "all") { fs.hidden = true; fs.innerHTML = ""; }
   else {
-    const subs = {}; Q.forEach(q=>q.g.forEach(t=>{ if (areaOf(t)===F.area) subs[subOf(t)]=(subs[subOf(t)]||0)+1; }));
+    const subs = {}; ORDER.forEach(i=>Q[i].g.forEach(t=>{ if (areaOf(t)===F.area) subs[subOf(t)]=(subs[subOf(t)]||0)+1; }));
     fs.hidden = false;
-    fs.innerHTML = `<span class="flabel">Subtema</span><button class="chip" data-g="sub" data-v="all">Todos</button>` + Object.keys(subs).sort((a,b)=>a.localeCompare(b,"pt",{numeric:true})).map(t=>`<button class="chip" data-g="sub" data-v="${esc(t)}">${t.replace(/^Ponto /,"")} <span class="src">${subs[t]}</span></button>`).join("");
+    fs.innerHTML = `<span class="flabel">${AC === "dor" ? "Tema" : "Subtema"}</span><button class="chip" data-g="sub" data-v="all">Todos</button>` + Object.keys(subs).sort((a,b)=>a.localeCompare(b,"pt",{numeric:true})).map(t=>`<button class="chip" data-g="sub" data-v="${esc(t)}">${t.replace(/^(Ponto|Tema) /,"")} <span class="src">${subs[t]}</span></button>`).join("");
     if (F.sub !== "all") { const v = F.sub.filter(x=>subs[x]); if (v.length !== F.sub.length) { F.sub = v.length ? v : "all"; saveF(); } }
   }
+  document.getElementById("fo-prog").textContent = AC === "dor" ? "Por tema" : "Do programa";
   document.getElementById("reshuf").hidden = F.ord !== "rand";
   document.querySelectorAll(".panel .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.g==="pp" ? String(PAGE)===c.dataset.v : c.dataset.g==="sub" && F.sub!=="all" ? F.sub.includes(c.dataset.v) : F[c.dataset.g]===c.dataset.v)));
   const act = actList();
@@ -664,7 +689,7 @@ function renderFilters(){
 }
 const STL = {open:"não respondidas", bad:"erradas", ok:"certas", img:"com imagem", mk:"só marcadas"};
 function actList(){
-  return [F.area!=="all" ? (F.sub!=="all" ? F.area + " › " + subTxt(F.sub) : F.area) : "", F.lvl!=="all" ? LV[F.lvl] : "", F.st!=="all" ? STL[F.st] : "", F.og!=="all" ? OGL(F.og) : "", F.ord==="rand" ? "ordem aleatória" : "", F.tr ? "treino: " + F.tr.n : ""].filter(Boolean);
+  return [F.area!=="all" ? (F.sub!=="all" ? F.area + " › " + subTxt(F.sub) : AC === "dor" ? "" : F.area) : "", F.lvl!=="all" ? LV[F.lvl] : "", F.st!=="all" ? STL[F.st] : "", F.og!=="all" ? OGL(F.og) : "", F.ord==="rand" ? "ordem aleatória" : "", F.tr ? "treino: " + F.tr.n : ""].filter(Boolean);
 }
 
 function qHTML(i){
@@ -736,7 +761,7 @@ function fbHTML(i){
   h += q.o.map((o,k)=>{
     const good = k === q.a;
     const lab = q.neg ? (good ? "Gabarito." : "Afirmativa verdadeira.") : (good ? "Correta." : "Incorreta.");
-    return `<div class="cm ${good?"is-ok":"is-bad"}"><span class="letter">${L[k]}</span><p><span class="st">${lab}</span> ${o[1].replace(/^(Correta|Incorreta)\.\s*/,"")}</p></div>`;
+    return `<div class="cm ${good?"is-ok":"is-bad"}"><span class="letter">${L[k]}</span><p><span class="st">${lab}</span> ${o[1].replace(/^(Correta|Incorreta|Falsa)\.\s*/,"")}</p></div>`;
   }).join("");
   h += (q.k?`<div class="key"><b>Conceito-chave.</b> ${q.k}</div>`:"") + `<p class="ref">Referência: ${q.rb||"Miller's Anesthesia, 10ª ed."} — ${q.r}</p>` + `<button class="raso" type="button" data-q="${i}" aria-pressed="${!!rasoOf(q.id)}">${rasoOf(q.id) ? "✓ Revisão do comentário pedida" : "Comentário raso? Pedir revisão"}</button>`;
   if (q.rs && q.rs.length) h += `<div class="rs-box"><span class="rs-lab">Revisar no resumo:</span> ${q.rs.map(r=>`<button class="rs-open" data-f="${r[0]}" data-s="${r[1]}">${r[2]}</button>`).join(" · ")}</div>`;
@@ -775,6 +800,7 @@ function renderList(scrollTop){
 }
 
 function goTo(i){
+  if (!inA(Q[i]) && !(F.tr && TAB === "q")) { setAc(AC === "dor" ? "tea" : "dor", true); setTab("q", true); }
   if (TAB === "b" || TAB === "a") setTab("q", true);
   const ids = filtered(); let pos = ids.indexOf(i);
   if (pos < 0 && AF()) { setTab("q", true); return goTo(i); }
@@ -795,8 +821,8 @@ function renderCont(){
   const el = document.getElementById("cont");
   const trb = document.getElementById("trbar");
   if (trb) { trb.hidden = !F.tr; if (F.tr) trb.innerHTML = `<span><b>Treino:</b> ${escH(F.tr.n)} · ${filtered().length} ${filtered().length===1?"questão":"questões"}</span><button class="btn" type="button" id="tr-x">Sair do treino</button>`; }
-  const n = Q.filter((q,i)=>done(i)).length;
-  const last = S._last != null && IDX[S._last] != null ? IDX[S._last] : -1;
+  const n = ORDER.filter(done).length;
+  const last = IDX[S[lastK()]] != null ? IDX[S[lastK()]] : -1;
   const nx = nextOpen(last);
   if (!n) { el.innerHTML = `<span class="hint">Comece pela questão 1 ou escolha uma área abaixo.</span>`; return; }
   el.innerHTML = nx == null ? `<span class="hint">Você já passou por todas as questões deste filtro.</span>`
@@ -816,19 +842,21 @@ function renderGrid(ids){
 
 function updateStats(){
   let n=0, ok=0; const by={1:[0,0],2:[0,0],3:[0,0]};
-  Q.forEach((q,i)=>{ const g = grec(i); if (g.pick != null) { n++; by[q.d][0]++; if (g.pick===q.a){ ok++; by[q.d][1]++; } } });
+  ORDER.forEach(i=>{ const q = Q[i], g = grec(i); if (g.pick != null) { n++; by[q.d][0]++; if (g.pick===q.a){ ok++; by[q.d][1]++; } } });
   document.getElementById("s-done").textContent = n;
-  document.getElementById("s-total").textContent = Q.length;
+  document.getElementById("s-total").textContent = ORDER.length;
   document.getElementById("s-ok").textContent = ok;
   document.getElementById("s-pct").textContent = n ? Math.round(100*ok/n)+"%" : "—";
-  const nm = Q.filter((q,i)=>marked(i)).length; document.getElementById("s-mk").innerHTML = nm ? `★ Marcadas <b>${nm}</b>` : "";
+  const nm = ORDER.filter(marked).length; document.getElementById("s-mk").innerHTML = nm ? `★ Marcadas <b>${nm}</b>` : "";
   document.getElementById("s-lvl").textContent = [1,2,3].filter(d=>by[d][0]).map(d=>`${LV[d]} ${by[d][1]}/${by[d][0]}`).join(" · ");
   renderCont(); paintResetF(); renderSess(); paintDes();
 }
 
 /* Botão "Apagar respostas deste filtro": só aparece com algum filtro ativo e mostra quantas questões da lista atual já foram feitas. */
-const filterOn = () => !!F.tr || F.area!=="all" || F.sub!=="all" || F.lvl!=="all" || F.st!=="all" || F.og!=="all";
-const doneInFilter = () => filtered().filter(done);
+const filterOn = () => !!F.tr || F.area!==A0() || F.sub!=="all" || F.lvl!=="all" || F.st!=="all" || F.og!=="all";
+/* apagar respostas no R+ Dor não mexe nas questões que também são do TEA/TSA */
+const apaga = i => inA(Q[i]) && !(AC === "dor" && Q[i].pp <= 100);
+const doneInFilter = () => filtered().filter(i=>done(i) && (F.tr || apaga(i)));
 function paintResetF(){
   const b = document.getElementById("btn-reset-f"); if (!b) return;
   const n = filterOn() ? doneInFilter().length : 0;
@@ -873,7 +901,7 @@ document.getElementById("list").addEventListener("click", e=>{
         nx = e.target.closest(".next-open"), tg = e.target.closest(".qtag"), zi = e.target.closest(".zoomimg");
   if (zi) { openLB(zi.dataset.src); return; }
   const ro = e.target.closest(".rs-open"); if (ro) { openRS(ro.dataset.f, ro.dataset.s); return; }
-  if (tg) { const t = tg.dataset.t; setTab("q", true); F.area = areaOf(t); F.sub = [subOf(t)]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
+  if (tg) { const t = tg.dataset.t; setAc(areaOf(t) === DAREA ? "dor" : "tea", true); setTab("q", true); F.area = areaOf(t); F.sub = [subOf(t)]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
   const un = e.target.closest(".unsee"); if (un) { const i = +un.dataset.q, s = st(i); delete s.seen; s.ns = now(); if (AF()) AF().u = now(); save(); paint(i); refreshCell(i); updateStats(); return; }
   if (nx) { const n = nextOpen(+nx.dataset.q); if (n != null) goTo(n); else if (AF() && oculto(ACT)) openAnalise(); else nx.replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"Não há mais questões não respondidas neste filtro."})); return; }
   if (o && !o.disabled && simOn()) {
@@ -893,9 +921,9 @@ document.getElementById("list").addEventListener("click", e=>{
   } else if (go && !go.disabled) {
     const i = +go.dataset.q, s = st(i);
     if (s.sel == null) return;
-    s.pick = s.sel; hAdd(i, s.pick); if (AF()) { mirror(i, s.pick); AF().u = now(); } S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
+    s.pick = s.sel; hAdd(i, s.pick); if (AF()) { mirror(i, s.pick); AF().u = now(); } S[lastK()] = id(i); save(); paint(i); refreshCell(i); updateStats();
   } else if (sk) {
-    const i = +sk.dataset.q, s = st(i); s.seen = now(); delete s.ns; if (AF()) AF().u = now(); S._last = id(i); save(); paint(i); refreshCell(i); updateStats();
+    const i = +sk.dataset.q, s = st(i); s.seen = now(); delete s.ns; if (AF()) AF().u = now(); S[lastK()] = id(i); save(); paint(i); refreshCell(i); updateStats();
   }
 });
 document.querySelector(".panel").addEventListener("click", e=>{
@@ -906,7 +934,7 @@ document.querySelector(".panel").addEventListener("click", e=>{
   if (e.target.closest("#btn-pdf")) { openPDF(); return; }
   if (e.target.closest("#tr-x")) { F.tr = null; saveF(); page = 0; renderList(true); return; }
   if (e.target.closest("#reshuf")) { F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
-  if (e.target.closest("#btn-cont")) { const last = S._last != null && IDX[S._last] != null ? IDX[S._last] : -1; const n = nextOpen(last); if (n != null) goTo(n); }
+  if (e.target.closest("#btn-cont")) { const last = IDX[S[lastK()]] != null ? IDX[S[lastK()]] : -1; const n = nextOpen(last); if (n != null) goTo(n); }
 });
 ["pager-top","pager-bot"].forEach(id=>document.getElementById(id).addEventListener("click", e=>{
   const b = e.target.closest("button[data-p]"); if (!b || b.disabled) return; const v = b.dataset.p;
@@ -919,8 +947,8 @@ document.querySelector(".panel").addEventListener("click", e=>{
 (function(){ const d = document.getElementById("filt"); try { if (localStorage.getItem(KEY + "-filt") === "1") d.open = true; } catch(e) {}
   d.addEventListener("toggle", ()=>{ try { localStorage.setItem(KEY + "-filt", d.open ? "1" : "0"); } catch(e) {} }); })();
 document.addEventListener("keydown", e=>{ if (e.key==="Escape" && !document.querySelector(".drw,.full,.lb,.rzrep")) { const o = document.querySelector(".perf"); if (o) { o.remove(); document.body.classList.remove("noscroll"); } } });
-const PTL = {}; Q.forEach(q=>{ if (PTL[q.pp]) return; const t = q.g.find(x=>{ const m = x.match(/Ponto (\d+)\b/); return m && +m[1] === q.pp; }); if (t) PTL[q.pp] = subOf(t); });
-const ptName = p => PTL[p] || ("Ponto " + p);
+const PTL = {}; Q.forEach(q=>q.g.forEach(t=>{ const p = tagPt(t); if (p != null && !PTL[p]) PTL[p] = subOf(t); }));
+const ptName = p => PTL[p] || pLab(p);
 function weekStart(t){ const d = new Date(t*1000); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return d; }
 const dm = d => String(d.getDate()).padStart(2,"0") + "/" + String(d.getMonth()+1).padStart(2,"0");
 const pc = (a, b) => b ? Math.round(100*a/b) : null;
@@ -931,8 +959,8 @@ const isRv = k => /^rv\d/.test(k || "");
 const secOf = q => q.rs && q.rs[0] ? q.rs[0] : null;
 function desData(){
   const h = S._h || {}, P = {}, wk = {}, me = {}; let fix = 0, bad = 0, n = 0, ok = 0;
-  Q.forEach((q,i)=>{
-    const p = q.pp, X = P[p] || (P[p] = {p, tot: 0, n: 0, ok: 0, bad: [], sec: {}}), m = (PTI[p]||{}).me || "—", M = me[m] || (me[m] = {n: 0, r: 0});
+  ORDER.forEach(i=>{
+    const q = Q[i], p = PP(q), X = P[p] || (P[p] = {p, tot: 0, n: 0, ok: 0, bad: [], sec: {}}), m = (PTI[p]||{}).me || "—", M = me[m] || (me[m] = {n: 0, r: 0});
     X.tot++; M.n++;
     const a = h[q.id]; if (!a || !a.length) return;
     const l = a[a.length-1], f = a[0], s = secOf(q);
@@ -958,7 +986,8 @@ function desAtt(D){
 /* ----- revisão do dia: 10 questões de um ponto, escolhido pelo histórico ----- */
 const RVN = 10;
 const dayKey = d => String(d.getFullYear()) + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
-const rvAll = () => Object.entries(S._f || {}).filter(([k,f])=>isRv(k) && f && !f.del && Array.isArray(f.ids));
+const fAc = f => (f.pts || []).some(p=>p > 100) ? "dor" : "tea";   /* acervo de um filtro ou revisão */
+const rvAll = () => Object.entries(S._f || {}).filter(([k,f])=>isRv(k) && f && !f.del && Array.isArray(f.ids) && fAc(f) === AC);
 const rvHoje = () => { const t = "rv" + dayKey(new Date()); return rvAll().filter(([k])=>k === t || k.startsWith(t + "-")).sort((a,b)=>a[1].t-b[1].t); };
 const rvFeitas = f => fIdx(f).filter(i=>((f.r||{})[id(i)]||{}).pick != null).length;
 let RVX = 0;   /* "Trocar tema": quantos temas pular */
@@ -973,7 +1002,7 @@ function rvTemas(D){
 function rvMonta(X){
   const h = S._h || {}, hoje = new Date(); hoje.setHours(0,0,0,0); const t0 = hoje.getTime()/1000, B = [], N = [], C = [], T = [];
   const sim = new Set(Object.values(S._f || {}).filter(f=>f && !f.del && f.sim && !f.fim && f.ids).flatMap(f=>f.ids));   /* simulado em andamento: não antecipa */
-  Q.forEach((q,i)=>{ if (q.pp !== X.p || sim.has(q.id)) return; const a = h[q.id], l = a && a.length ? a[a.length-1] : null;
+  ORDER.forEach(i=>{ const q = Q[i]; if (PP(q) !== X.p || sim.has(q.id)) return; const a = h[q.id], l = a && a.length ? a[a.length-1] : null;
     if (!l) N.push(i); else if (l[0] >= t0) T.push([i, l[0]]); else (l[2] ? C : B).push([i, l[0]]); });
   const sh = L => shuffle(L.slice()), ant = L => sh(L).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   const fr = i => { const s = secOf(Q[i]), g = s && X.sec[s[0] + "#" + s[1]]; return g ? g.bad : 0; };
@@ -983,7 +1012,7 @@ function rvMonta(X){
 }
 function rvCria(X){
   const ids = rvMonta(X); if (!ids.length) return;
-  const base = "rv" + dayKey(new Date()), n = rvHoje().length, t = now(); let k = base, j = n + 1; if (n) { k = base + "-" + j; while (FL()[k]) k = base + "-" + (++j); }
+  const base = "rv" + dayKey(new Date()), t = now(); let k = base, j = 1; while (FL()[k] && !FL()[k].del) k = base + "-" + (++j);   /* os dois acervos dividem as chaves do dia */
   rvAll().sort((a,b)=>b[1].t-a[1].t).slice(20).forEach(([k])=>{ FL()[k] = {del: 1, u: t}; });   /* guarda só as últimas */
   FL()[k] = {n: "Revisão do dia · " + ptShort(X.p), t, pts: [X.p], ids: ids.map(id), pt: ids.map(()=>X.p), sim: 0, r: {}, el: 0, fim: 0, u: t};
   RVX = 0; save(); openSess(k);
@@ -1018,7 +1047,7 @@ function openDes(topo){
     const T = rvTemas(D);
     if (!T.length) return s;
     const X = T[RVX % T.length];
-    return s + `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${RVN} questões · ${X.pc}% de acerto no ponto</span></div><div class="ds-b">${T.length > 1 ? `<button class="btn" type="button" data-troca="">Trocar tema</button>` : ""}<button class="btn${H1.length ? "" : " primary"}" type="button" data-novo="${X.p}">${H1.length ? "Fazer mais uma" : "Começar"}</button></div></div>`;
+    return s + `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${RVN} questões · ${X.pc}% de acerto no ${AC === "dor" ? "tema" : "ponto"}</span></div><div class="ds-b">${T.length > 1 ? `<button class="btn" type="button" data-troca="">Trocar tema</button>` : ""}<button class="btn${H1.length ? "" : " primary"}" type="button" data-novo="${X.p}">${H1.length ? "Fazer mais uma" : "Começar"}</button></div></div>`;
   };
   const semanas = () => {
     const ws = Object.keys(D.wk).map(Number).sort((a,b)=>a-b); if (!ws.length) return "";
@@ -1031,17 +1060,17 @@ function openDes(topo){
   const det = () => { const X = D.P[DESP]; if (!X) return "";
     const novas = X.tot - X.n;
     return `<div class="ds-det"><div class="ds-t"><b>${escH(ptName(X.p))}</b><span>${X.n ? `${STN[X.st]} · ${X.pc}% de acerto · ` : ""}${X.n} de ${X.tot} feitas${X.bad.length ? ` · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"}` : ""}</span>${erros(X)}</div><div class="ds-b">${bRe(X)}${novas ? `<button class="btn" type="button" data-nv="${X.p}">Fazer novas</button>` : ""}${bRz(X)}</div></div>`; };
-  const mapa = () => Object.keys(D.me).filter(m=>m !== "—").sort().map(m=>`<div class="ds-lab">${m}</div><div class="ds-g">${Object.values(D.P).filter(X=>(PTI[X.p]||{}).me === m).sort((a,b)=>a.p-b.p).map(X=>`<button type="button" class="k${X.st}" data-pt="${X.p}" aria-pressed="${DESP === X.p}" aria-label="${esc(ptName(X.p))}: ${STN[X.st].toLowerCase()}" title="${esc(ptShort(X.p))}">${X.p}</button>`).join("")}</div>${DESP && (PTI[DESP]||{}).me === m ? det() : ""}`).join("");
-  let h = `<div class="in"><div class="perf-h"><h2>Desempenho</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>`;
+  const mapa = () => Object.keys(D.me).filter(m=>m !== "—").sort().map(m=>`${AC === "dor" ? "" : `<div class="ds-lab">${m}</div>`}<div class="ds-g">${Object.values(D.P).filter(X=>(PTI[X.p]||{}).me === m).sort((a,b)=>a.p-b.p).map(X=>`<button type="button" class="k${X.st}" data-pt="${X.p}" aria-pressed="${DESP === X.p}" aria-label="${esc(ptName(X.p))}: ${STN[X.st].toLowerCase()}" title="${esc(ptShort(X.p))}">${pNum(X.p)}</button>`).join("")}</div>${DESP && (PTI[DESP]||{}).me === m ? det() : ""}`).join("");
+  let h = `<div class="in"><div class="perf-h"><h2>Desempenho${AC === "dor" ? " · R+ Dor" : ""}</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>`;
   if (!D.n) h += `<div class="empty">Nenhuma resposta ainda.</div>`;
   else {
     h += `<h3 class="hist-h">Revisão do dia</h3><div id="ds-rv">${revisao()}</div>`;
     h += `<h3 class="hist-h">Precisa de atenção</h3>` + (att.length ? att.map(X=>`<div class="ds-at"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${X.pc}% de acerto · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"} em ${X.n}</span>${erros(X)}</div><div class="ds-b">${bRe(X)}${bRz(X)}</div></div>`).join("")
-      : `<p class="perf-note">${Object.values(D.P).some(X=>X.n >= MINR) ? "Nenhum ponto abaixo de 80%." : "Ainda não há ponto com 10 respostas."}</p>`);
+      : `<p class="perf-note">${Object.values(D.P).some(X=>X.n >= MINR) ? `Nenhum ${AC === "dor" ? "tema" : "ponto"} abaixo de 80%.` : `Ainda não há ${AC === "dor" ? "tema" : "ponto"} com 10 respostas.`}</p>`);
     h += `<h3 class="hist-h">Meu progresso</h3><div class="ds-pg"><div><div class="ds-lab">Quanto do banco já fiz</div>${Object.keys(D.me).filter(m=>m !== "—").sort().map(m=>{ const M = D.me[m], p = pc(M.r, M.n); return `<div class="ds-cv"><span>${m}</span><div class="perf-bar"><i style="width:${p}%"></i></div><span>${p}% · ${M.r}/${M.n}</span></div>`; }).join("")}
       <div class="ds-er"><span><b>${D.fix}</b> ${D.fix === 1 ? "errada corrigida" : "erradas corrigidas"}</span><span><b>${D.bad}</b> para refazer</span></div></div><div>${semanas()}</div></div>`;
   }
-  h += `<h3 class="hist-h">Mapa do programa</h3><div class="ds-lg">${[["k2","Fraco (até 69%)"],["k3","A consolidar (70–84%)"],["k4","Firme (85% ou mais)"],["k1","Menos de 10 respostas"],["k0","Não comecei"]].map(x=>`<span><i class="${x[0]}"></i>${x[1]}</span>`).join("")}</div><div id="ds-map">${mapa()}</div></div>`;
+  h += `<h3 class="hist-h">${AC === "dor" ? "Mapa dos temas" : "Mapa do programa"}</h3><div class="ds-lg">${[["k2","Fraco (até 69%)"],["k3","A consolidar (70–84%)"],["k4","Firme (85% ou mais)"],["k1","Menos de 10 respostas"],["k0","Não comecei"]].map(x=>`<span><i class="${x[0]}"></i>${x[1]}</span>`).join("")}</div><div id="ds-map">${mapa()}</div></div>`;
   o.innerHTML = h;
   o.addEventListener("click", e=>{
     const c = s => e.target.closest(s); let b;
@@ -1060,7 +1089,7 @@ function openDes(topo){
 document.getElementById("perf-btn").addEventListener("click", ()=>{ DESP = null; openDes(); });
 /* ponto no botão Desempenho enquanto a revisão do dia não foi terminada */
 function paintDes(){
-  const b = document.getElementById("perf-btn"), H1 = rvHoje(), tem = S._h && Object.keys(S._h).length, pend = tem && !H1.some(([k,f])=>rvFeitas(f) >= fIdx(f).length);
+  const b = document.getElementById("perf-btn"), H1 = rvHoje(), tem = S._h && Object.keys(S._h).length, pend = tem && ORDER.some(i=>S._h[id(i)]) && !H1.some(([k,f])=>rvFeitas(f) >= fIdx(f).length);
   b.innerHTML = "Desempenho" + (pend ? `<span class="dot" title="Revisão do dia pendente"></span>` : "");
 }
 
@@ -1188,8 +1217,8 @@ setTimeout(loadReps, 0);
 let armed = false;
 document.getElementById("btn-reset").addEventListener("click", ()=>{
   const m = document.getElementById("reset-confirm");
-  if (!armed) { armed = true; m.hidden = false; setTimeout(()=>{ armed=false; m.hidden=true; }, 4000); return; }
-  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (S[k] && S[k].m) keep[k] = {m:1}; }); if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; if (S._f) keep._f = S._f; if (S._nv) keep._nv = S._nv; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
+  if (!armed) { armed = true; m.hidden = false; m.textContent = "Toque de novo para confirmar. O histórico do Desempenho fica guardado" + (AC === "dor" ? ", e as questões que também são do TEA/TSA não mudam." : "."); setTimeout(()=>{ armed=false; m.hidden=true; }, 4000); return; }
+  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (IDX[k] != null && !apaga(IDX[k])) keep[k] = S[k]; else if (S[k] && S[k].m) keep[k] = {m:1}; }); const ol = AC === "dor" ? "_last" : "_lastd"; if (S[ol]) keep[ol] = S[ol]; if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; if (S._f) keep._f = S._f; if (S._nv) keep._nv = S._nv; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
 });
 
 let armedF = false;
@@ -1198,16 +1227,16 @@ document.getElementById("btn-reset-f").addEventListener("click", ()=>{
   const ids = doneInFilter(); if (!ids.length) return;
   if (!armedF) { armedF = true; m.textContent = ids.length===1 ? "Toque de novo para apagar só esta (as outras ficam)." : `Toque de novo para apagar só estas ${ids.length} (as outras ficam).`; m.hidden = false; setTimeout(()=>{ armedF=false; m.hidden=true; }, 4000); return; }
   armedF = false; m.hidden = true;
-  ids.forEach(i=>{ if (S._last === id(i)) delete S._last; if (S[id(i)] && S[id(i)].m) S[id(i)] = {m:1}; else delete S[id(i)]; });
+  ids.forEach(i=>{ ["_last", "_lastd"].forEach(k=>{ if (S[k] === id(i)) delete S[k]; }); if (S[id(i)] && S[id(i)].m) S[id(i)] = {m:1}; else delete S[id(i)]; });
   save(); page = 0; renderList(true);
 });
 
 /* ---------- Filtros (questões de vários pontos, divididas por igual) e modo simulado ---------- */
 const now = () => Math.floor(Date.now()/1000);
 const FL = () => S._f || (S._f = {});
-const QP = Q.map(q=>[...new Set((q.g||[]).map(t=>{ const m = /Ponto (\d+)/.exec(t); return m ? +m[1] : null; }).filter(x=>x!=null))]);
+const QP = Q.map(q=>[...new Set((q.g||[]).map(tagPt).filter(x=>x!=null))]);
 const PTI = {};   /* ponto → {me, nome} */
-Q.forEach(q=>(q.g||[]).forEach(t=>{ const m = /^(ME\d|TSA) › Ponto (\d+) · (.+)$/.exec(t); if (m && !PTI[+m[2]]) PTI[+m[2]] = {me: m[1], nome: m[3]}; }));
+Q.forEach(q=>(q.g||[]).forEach(t=>{ const m = /^(ME\d|TSA|R\+ Dor) › (?:Ponto|Tema) \d+ · (.+)$/.exec(t), p = tagPt(t); if (m && !PTI[p]) PTI[p] = {me: m[1], nome: m[2]}; }));
 const ptShort = p => { const n = ((PTI[p]||{}).nome || "").replace(/^Anestesia (para|em|e|no|na|nos|nas) /i, ""); return n.charAt(0).toUpperCase() + n.slice(1); };
 function mirror(i, pick){ const g = S[id(i)] || (S[id(i)] = {}); g.pick = pick; delete g.sel; delete g.seen; delete g.x; }
 const shuffle = a => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random()*(k+1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
@@ -1272,7 +1301,7 @@ function finishSim(){
 /* análise de um filtro */
 function fRes(f){
   return f.ids.map((k,j)=>{ const i = IDX[k]; if (i == null) return null; const r = (f.r||{})[k] || {};
-    return {i, p: (f.pt && f.pt[j]) || QP[i][0], d: Q[i].d, v: r.pick == null ? 0 : r.pick === Q[i].a ? 1 : -1}; }).filter(Boolean);
+    return {i, p: (f.pt && f.pt[j]) || PP(Q[i]) || QP[i][0], d: Q[i].d, v: r.pick == null ? 0 : r.pick === Q[i].a ? 1 : -1}; }).filter(Boolean);
 }
 function openAnalise(){
   const f = AF(); if (!f) return;
@@ -1288,7 +1317,7 @@ function openAnalise(){
   let h = `<div class="in"><div class="perf-h"><h2>${escH(f.n)}</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>
     <div class="an-big">${big == null ? "—" : big + "%"}</div>
     <div class="hist-tiles">${tiles.map(t=>`<div><b>${t[0]}</b><span>${t[1]}</span></div>`).join("")}</div>
-    <h3 class="hist-h">Por ponto</h3><div class="perf-me">${grp("p", p=>escH("Ponto " + p + " · " + ptShort(+p)))}</div>
+    <h3 class="hist-h">${AC === "dor" ? "Por tema" : "Por ponto"}</h3><div class="perf-me">${grp("p", p=>escH(pLab(+p) + " · " + ptShort(+p)))}</div>
     <h3 class="hist-h">Por dificuldade</h3><div class="perf-me">${grp("d", d=>LV[d])}</div>
     <div class="an-act">${bad + (fim ? nb : 0) ? `<button class="btn primary" type="button" data-an="bad">Revisar erradas (${bad + (fim ? nb : 0)})</button>` : ""}<button class="btn" type="button" data-an="all">Ver questões</button></div></div>`;
   const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Análise"); o.innerHTML = h;
@@ -1334,7 +1363,7 @@ function buildSet(pts, N){
   return shuffle(out);
 }
 function fName(pts){
-  const a = pts.slice().sort((x,y)=>x-y), base = a.length === 1 ? `Ponto ${a[0]} · ${ptShort(a[0])}` : "Pontos " + rangeTxt(a), sig = a.join(",");
+  const a = pts.slice().sort((x,y)=>x-y), base = a.length === 1 ? `${pLab(a[0])} · ${ptShort(a[0])}` : (AC === "dor" ? "R+ Dor · temas " : "Pontos ") + rangeTxt(a.map(pNum)), sig = a.join(",");
   const same = Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && !oculto(k) && Array.isArray(f.pts) && f.pts.slice().sort((x,y)=>x-y).join(",") === sig).length;
   return same ? `${base} (${same + 1})` : base;
 }
@@ -1343,21 +1372,22 @@ function fName(pts){
 let NF = {me: "ME3", pts: [], n: 20, sim: false}, NFNOME = "", armedDel = null;
 try { NF = Object.assign(NF, JSON.parse(localStorage.getItem(KEY + "-nf") || "null") || {}); } catch(e) {}
 const keepNF = () => { try { localStorage.setItem(KEY + "-nf", JSON.stringify(NF)); } catch(e) {} };
-const MEs = [...new Set(Object.values(PTI).map(x=>x.me))].sort();
+const mesA = () => [...new Set(Object.values(PTI).map(x=>x.me))].filter(m=>(m === DAREA) === (AC === "dor")).sort();
 const nAll = {}; QP.forEach(ps=>ps.forEach(p=>nAll[p] = (nAll[p]||0) + 1));
-const fList = () => Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && !oculto(k) && Array.isArray(f.ids)).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
+const fList = () => Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && !oculto(k) && Array.isArray(f.ids) && fAc(f) === AC).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
 function renderFView(){
   const o = document.getElementById("fview"); o.hidden = false;
+  const MEs = mesA();
   if (!MEs.includes(NF.me)) NF.me = MEs[MEs.length-1];
-  NF.pts = NF.pts.filter(p=>PTI[p]);
+  NF.pts = NF.pts.filter(p=>PTI[p] && (p > 100) === (AC === "dor"));
   const pts = Object.keys(PTI).map(Number).filter(p=>PTI[p].me === NF.me).sort((a,b)=>a-b);
   const allOn = pts.length && pts.every(p=>NF.pts.includes(p));
   const U = useMap(), uni = [...new Set(NF.pts.flatMap(p=>candidates([p])[p]))], fresh = uni.filter(i=>!U[Q[i].id]).length;
   const nSel = me => NF.pts.filter(p=>PTI[p].me === me).length;
   const auto = NF.pts.length ? fName(NF.pts) : "Nome do filtro";
   let h = `<form class="nf" id="nf">
-      <div class="frow seg">${MEs.map(me=>`<button class="chip" type="button" data-me="${me}" aria-pressed="${NF.me===me}">${me}${nSel(me) ? ` <span class="src">· ${nSel(me)}</span>` : ""}</button>`).join("")}</div>
-      <div class="frow"><button class="chip" type="button" data-all="1" aria-pressed="${!!allOn}">Todos</button>${pts.map(p=>`<button class="chip" type="button" data-p="${p}" aria-pressed="${NF.pts.includes(p)}"><span class="pk">${p}</span>${escH(ptShort(p))} <span class="src">${nAll[p]||0}</span></button>`).join("")}</div>
+      <div class="frow seg"${MEs.length < 2 ? " hidden" : ""}>${MEs.map(me=>`<button class="chip" type="button" data-me="${me}" aria-pressed="${NF.me===me}">${me}${nSel(me) ? ` <span class="src">· ${nSel(me)}</span>` : ""}</button>`).join("")}</div>
+      <div class="frow"><button class="chip" type="button" data-all="1" aria-pressed="${!!allOn}">Todos</button>${pts.map(p=>`<button class="chip" type="button" data-p="${p}" aria-pressed="${NF.pts.includes(p)}"><span class="pk">${pNum(p)}</span>${escH(ptShort(p))} <span class="src">${nAll[p]||0}</span></button>`).join("")}</div>
       <div class="frow seg">${[10,20,50,100].map(v=>`<button class="chip" type="button" data-n="${v}" aria-pressed="${NF.n===v}">${v}</button>`).join("")}</div>
       <input class="nf-nome" id="nf-nome" type="text" maxlength="60" autocomplete="off" placeholder="${escH(auto)}" value="${escH(NFNOME)}" aria-label="Nome do filtro">
       <label class="ck"><input type="checkbox" id="nf-sim" ${NF.sim ? "checked" : ""}> Modo simulado</label>
@@ -1404,6 +1434,13 @@ function renderFView(){
 })();
 /* abas Questões / Filtros: cada uma guarda a sua página; o filtro aberto continua guardado ao ir para Questões */
 const PG = {q: 0, f: 0};
+function setAc(a, noRender){
+  if (a === AC || !Q.some(q=>q.pd)) return;
+  leaveSess(); AC = a; ordena(); page = 0; PG.q = PG.f = 0; RVX = 0; NFNOME = "";
+  F = Object.assign(F, F0()); saveF(); try { localStorage.setItem(KEY + "-ac", a); } catch(e) {}
+  if (!noRender) renderList(true);
+}
+document.getElementById("acv").addEventListener("click", e=>{ const b = e.target.closest("[data-ac]"); if (b) setAc(b.dataset.ac); });
 function setTab(t, noRender){
   if (t !== TAB) {
     if (simOn()) { clockStop(); AF().u = now(); save(); }
@@ -1414,6 +1451,7 @@ function setTab(t, noRender){
   if (!noRender) renderList(true);
 }
 function paintTabs(){
+  const av = document.getElementById("acv"); av.hidden = !Q.some(q=>q.pd); av.querySelectorAll("[data-ac]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.ac === AC)));
   document.querySelectorAll(".tabs [data-tab]").forEach(b=>{ const on = b.dataset.tab === TAB; b.setAttribute("aria-selected", String(on));
     if (b.dataset.tab === "f") b.innerHTML = "Filtros" + (TAB === "q" && ACT && S._f && S._f[ACT] && !S._f[ACT].del ? `<span class="dot" title="Filtro aberto"></span>` : ""); });
   document.body.classList.toggle("tabf", TAB === "f" && !AF());
@@ -1508,13 +1546,13 @@ function admQuando(ms){
 function admUser(r){
   const st = r.estado || {}, h = st._h || {}, last = {}, dias = {}, pts = {};
   let tent = 0, ultT = 0;
-  Object.keys(h).forEach(k=>{ const a = h[k]; if (IDX[k] == null || !Array.isArray(a) || !a.length) return;
+  Object.keys(h).forEach(k=>{ const a = h[k]; if (IDX[k] == null || !inA(Q[IDX[k]]) || !Array.isArray(a) || !a.length) return;
     last[k] = a[a.length-1][2] ? 1 : 0;
     a.forEach(x=>{ tent++; if (!x[0]) return; ultT = Math.max(ultT, x[0]); const dk = dKey(new Date(x[0]*1000)); const D = dias[dk] || (dias[dk] = {n: 0, ok: 0, q: new Set()}); D.n++; D.ok += x[2] ? 1 : 0; D.q.add(k); }); });
   /* respostas sem diário (aparelho antigo): conta a resposta atual */
-  Object.keys(st).forEach(k=>{ const v = st[k]; if (k[0] === "_" || last[k] != null || IDX[k] == null || !v || v.pick == null) return; last[k] = v.pick === Q[IDX[k]].a ? 1 : 0; tent++; });
+  Object.keys(st).forEach(k=>{ const v = st[k]; if (k[0] === "_" || last[k] != null || IDX[k] == null || !inA(Q[IDX[k]]) || !v || v.pick == null) return; last[k] = v.pick === Q[IDX[k]].a ? 1 : 0; tent++; });
   let n = 0, ok = 0;
-  Object.keys(last).forEach(k=>{ n++; ok += last[k]; const p = Q[IDX[k]].pp; const P = pts[p] || (pts[p] = {p, n: 0, ok: 0}); P.n++; P.ok += last[k]; });
+  Object.keys(last).forEach(k=>{ n++; ok += last[k]; const p = PP(Q[IDX[k]]); const P = pts[p] || (pts[p] = {p, n: 0, ok: 0}); P.n++; P.ok += last[k]; });
   const t = [r.ultimo_uso, r.ultimo_login, r.atualizado].map(x=>x ? Date.parse(x) : 0).concat([ultT*1000]);
   const d7 = new Date(); d7.setHours(0,0,0,0); d7.setDate(d7.getDate() - 6); const k7 = dKey(d7);
   const sem = Object.keys(dias).filter(k=>k >= k7).reduce((s,k)=>s + dias[k].n, 0);
@@ -1552,7 +1590,7 @@ function renderAView(){
     h += dk.length ? `<details class="htb"><summary>Todos os dias com atividade (${dk.length})</summary><div class="adm-scroll"><table class="adm-tb"><thead><tr><th>Dia</th><th>Respostas</th><th>Questões</th><th>Certas</th><th>Acerto</th></tr></thead><tbody>`
       + dk.map(k=>{ const D = u.dias[k], [a,m,d] = k.split("-"); return `<tr><td><span class="adm-bar" style="width:${Math.max(3, Math.round(60*D.n/mxd))}px"></span>${d}/${m}/${a}</td><td>${D.n}</td><td>${D.q.size}</td><td>${D.ok}</td><td>${pc(D.ok,D.n)}%</td></tr>`; }).join("")
       + `</tbody></table></div></details>` : `<p class="perf-note">Sem respostas com data (só respostas antigas, de antes do diário).</p>`;
-    h += `<h4>Desempenho por ponto</h4><div class="adm-scroll"><table class="adm-tb"><thead><tr><th>Ponto</th><th>Feitas</th><th>Certas</th><th>Acerto</th></tr></thead><tbody>`
+    h += `<h4>Desempenho por ${AC === "dor" ? "tema" : "ponto"}</h4><div class="adm-scroll"><table class="adm-tb"><thead><tr><th>${AC === "dor" ? "Tema" : "Ponto"}</th><th>Feitas</th><th>Certas</th><th>Acerto</th></tr></thead><tbody>`
       + P.map(x=>`<tr><td class="l">${escH(ptName(x.p))}</td><td>${x.n}</td><td>${x.ok}</td><td>${pc(x.ok,x.n)}%</td></tr>`).join("") + `</tbody></table></div></div></details>`;
   });
   o.innerHTML = h;
@@ -1852,9 +1890,9 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
   if (hSeed()) save();
   if (ACT && !(S._f && S._f[ACT] && !S._f[ACT].del && Array.isArray(S._f[ACT].ids))) { ACT = null; try { localStorage.removeItem(KEY + "-act"); } catch(e) {} }
   clockStart();
-  const any = Q.some((q,i)=>done(i));
+  const any = ORDER.some(done);
   try { history.scrollRestoration = "manual"; } catch(e) {}
-  if (any) { const last = S._last != null && IDX[S._last] != null ? IDX[S._last] : -1; const n = nextOpen(last);
+  if (any) { const last = IDX[S[lastK()]] != null ? IDX[S[lastK()]] : -1; const n = nextOpen(last);
     if (n != null) { goTo(n); const again = ()=>{ const el = document.getElementById("q"+n); if (el && Math.abs(el.getBoundingClientRect().top) > 40) el.scrollIntoView({block:"start"}); };
       requestAnimationFrame(again); setTimeout(again, 350); window.addEventListener("load", ()=>setTimeout(again, 50), {once:true}); return; } }
   renderList(false);
@@ -1871,7 +1909,7 @@ function pdfFiltro(){
   const a = actList(); return a.length ? a : ["todas as questões"];
 }
 function pdfTag(q){
-  const g = q.g || [], t = (q.pp && g.find(x=>new RegExp("Ponto " + q.pp + "\\b").test(x))) || g[0] || "";
+  const g = q.g || [], t = g.find(x=>tagPt(x) === PP(q)) || g[0] || "";
   return t.replace(/ › /g, " · ");
 }
 function pdfGab(i, mine){
@@ -1883,14 +1921,14 @@ function pdfGab(i, mine){
     return q.corr ? `<p><b>${k+1}.</b> ${c}</p>` : `<p><b>${R[k]}. ${it[1]?"Verdadeira.":"Falsa."}</b> ${c}</p>`; }).join("");
   h += `<p class="t">Comentário das alternativas</p>` + q.o.map((o,k)=>{
     const good = k === q.a, lab = q.neg ? (good ? "Gabarito." : "Afirmativa verdadeira.") : (good ? "Correta." : "Incorreta.");
-    return `<p><b>${L[k]}. ${lab}</b> ${o[1].replace(/^(Correta|Incorreta)\.\s*/,"")}</p>`; }).join("");
+    return `<p><b>${L[k]}. ${lab}</b> ${o[1].replace(/^(Correta|Incorreta|Falsa)\.\s*/,"")}</p>`; }).join("");
   if (q.k) h += `<p><b>Conceito-chave.</b> ${q.k}</p>`;
   h += `<p><i>Referência: ${q.rb||"Miller's Anesthesia, 10ª ed."} — ${q.r}</i></p></div>`;
   return h;
 }
 function pdfHTML(ids, o){
   const dt = new Date(), dia = dt.toLocaleDateString("pt-BR") + " " + dt.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
-  let h = `<div class="ph"><h1>Banco de Questões TEA/TSA</h1><p>${escH(pdfFiltro().join(" · "))}</p><p>${ids.length} ${ids.length===1?"questão":"questões"} · exportado em ${dia}</p></div>`;
+  let h = `<div class="ph"><h1>Banco de Questões ${AC === "dor" ? "R+ Dor" : "TEA/TSA"}</h1><p>${escH(pdfFiltro().join(" · "))}</p><p>${ids.length} ${ids.length===1?"questão":"questões"} · exportado em ${dia}</p></div>`;
   ids.forEach((i,k)=>{
     const q = Q[i], s = rec(i);
     h += `<div class="pq"><div class="pq-h">Questão ${k+1} <span>· ${q.id} · ${escH(pdfTag(q))}</span></div><div class="pq-s">${itensS(q.s)}</div>`;
@@ -1943,7 +1981,7 @@ function pdfPrint(ids, o){
     window.addEventListener("afterprint", fim);
     document.body.classList.add("printing");
     const t0 = document.title, dt = new Date();
-    document.title = "Banco TEA " + dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0") + "-" + String(dt.getDate()).padStart(2,"0");
+    document.title = (AC === "dor" ? "Banco R+ Dor " : "Banco TEA ") + dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0") + "-" + String(dt.getDate()).padStart(2,"0");
     try { window.print(); } finally { setTimeout(()=>{ document.title = t0; }, 1000); }
   });
 }
@@ -2131,7 +2169,7 @@ function setStatus(kind){
 function junta(local, remote){
   const out = Object.assign({}, remote || {});
   Object.keys(local || {}).forEach(k => {
-    if (k === "_last") return;
+    if (k === "_last" || k === "_lastd") return;
     if (k === "_h") {   /* diário permanente: junta as tentativas dos dois lados, sem repetir */
       const o = {};
       [(remote||{})._h || {}, local._h || {}].forEach(src => Object.entries(src).forEach(([q, a]) => {
@@ -2153,7 +2191,7 @@ function junta(local, remote){
       if (t(L) > t(R)) out[k] = L; }
     if (L && R && L.m && !out[k].m) out[k] = Object.assign({}, out[k], {m: 1});   /* marca "revisar" feita em qualquer aparelho fica */
   });
-  if (!out._last && local && local._last) out._last = local._last;
+  ["_last", "_lastd"].forEach(k => { if (!out[k] && local && local[k]) out[k] = local[k]; });   /* última questão de cada acervo */
   return out;
 }
    /* regra de junção: scripts/junta.mjs (posta aqui pelo build_app.py) */
