@@ -553,7 +553,7 @@ const LV = {1:"Fácil",2:"Médio",3:"Difícil"};
 const IDX = {}; Q.forEach((q,i)=>IDX[q.id]=i);
 /* Ordem de exibição: pelo programa da SBA (ME1 → ME3, ponto a ponto), mantendo a ordem original dentro de cada ponto.
    O ID (p001…) não muda: é ele que guarda o histórico. O número mostrado é a posição na lista filtrada. */
-const PT = q => { if (q.pp) return q.pp; const t = (q.g||[]).find(x=>/^ME\d › Ponto \d+/.test(x)); return t ? +t.match(/Ponto (\d+)/)[1] : 999; };
+const PT = q => { if (q.pp) return q.pp; const t = (q.g||[]).find(x=>/^(?:ME\d|TSA) › Ponto \d+/.test(x)); return t ? +t.match(/Ponto (\d+)/)[1] : 999; };
 const ORDER = Q.map((q,i)=>i).sort((a,b)=>PT(Q[a])-PT(Q[b]) || a-b);
 let POS = {};
 const F0 = () => ({area:"all", sub:"all", lvl:"all", st:"all", og:"all", tr:null});   /* tr = treino {n: nome, ids: [pNNN…]} aberto pelas Notificações */
@@ -1207,7 +1207,7 @@ const now = () => Math.floor(Date.now()/1000);
 const FL = () => S._f || (S._f = {});
 const QP = Q.map(q=>[...new Set((q.g||[]).map(t=>{ const m = /Ponto (\d+)/.exec(t); return m ? +m[1] : null; }).filter(x=>x!=null))]);
 const PTI = {};   /* ponto → {me, nome} */
-Q.forEach(q=>(q.g||[]).forEach(t=>{ const m = /^(ME\d) › Ponto (\d+) · (.+)$/.exec(t); if (m && !PTI[+m[2]]) PTI[+m[2]] = {me: m[1], nome: m[3]}; }));
+Q.forEach(q=>(q.g||[]).forEach(t=>{ const m = /^(ME\d|TSA) › Ponto (\d+) · (.+)$/.exec(t); if (m && !PTI[+m[2]]) PTI[+m[2]] = {me: m[1], nome: m[3]}; }));
 const ptShort = p => { const n = ((PTI[p]||{}).nome || "").replace(/^Anestesia (para|em|e|no|na|nos|nas) /i, ""); return n.charAt(0).toUpperCase() + n.slice(1); };
 function mirror(i, pick){ const g = S[id(i)] || (S[id(i)] = {}); g.pick = pick; delete g.sel; delete g.seen; delete g.x; }
 const shuffle = a => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random()*(k+1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
@@ -1667,7 +1667,9 @@ const RZLIST = [
   ["hidroeletrolitico",[26],"Distúrbios hidroeletrolíticos"],
   ["laparoscopia-robotica",[33],"Laparoscopia e robótica"],
   ["obesidade-bariatrica",[33],"Obesidade e cirurgia bariátrica"],
-  ["cirurgia-abdominal",[33],"Cirurgia abdominal: digestivo, fígado e urgência"]
+  ["cirurgia-abdominal",[33],"Cirurgia abdominal: digestivo, fígado e urgência"],
+  ["medicina-paliativa",[55],"Medicina paliativa"],
+  ["aeroespacial-hiperbarico",[56],"Medicina aeroespacial e hiperbárica"]
 ];
 const RESUMOS = {}; RZLIST.forEach(r=>RESUMOS[r[0]] = r[2]);
 const RZ = {};
@@ -1759,14 +1761,14 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
 (function(){
   const box = document.getElementById("rz-links"); box.innerHTML = "";
   document.getElementById("rz-n").textContent = "· " + RZLIST.length;
-  const meOf = n => n <= 19 ? "ME1" : n <= 36 ? "ME2" : "ME3";
+  const meOf = n => n <= 19 ? "ME1" : n <= 36 ? "ME2" : n <= 54 ? "ME3" : "TSA";
   /* uma linha por ponto do programa; ponto com vários subresumos abre a lista deles (na ordem do RZLIST) */
   const PT = {}; Q.forEach(q=>(q.g||[]).forEach(t=>{ const m = /Ponto (\d+) · (.+)$/.exec(t); if (m) PT[+m[1]] = m[2]; }));
   const byP = {}, also = {};
   RZLIST.forEach(r=>{ (byP[r[1][0]] = byP[r[1][0]] || []).push(r); r[1].slice(1).forEach(p=>{ (also[p] = also[p] || []).push(r); }); });
   const item = (cap, txt, fn)=>{ const b = document.createElement("button"); b.className = "rz-item"; b.type = "button"; b.innerHTML = `<span class="cap">${cap}</span><span>${txt}</span>`; b.onclick = fn; return b; };
   /* uma caixa por ME (fechada; o app lembra quais ficaram abertas neste aparelho) */
-  const ME_NOME = {ME1:"Primeiro ano", ME2:"Segundo ano", ME3:"Terceiro ano"};
+  const ME_NOME = {ME1:"Primeiro ano", ME2:"Segundo ano", ME3:"Terceiro ano", TSA:"Só no Título Superior"};
   let meAb = {}; try { meAb = JSON.parse(localStorage.getItem("rz-me-aberto")||"{}") || {}; } catch(_){}
   const grp = {}, nRz = {};
   const meBox = me => {
