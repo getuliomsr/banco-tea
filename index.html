@@ -196,6 +196,8 @@ figure.qimg figcaption{font-size:12.5px;color:var(--muted)}
 .lb.full img{max-width:none;max-height:none;width:200%}
 .lb .close{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));background:#fff;color:#111;border:0;border-radius:4px;font:600 13px var(--f-ui);padding:9px 12px;cursor:pointer}
 .lb .zoom{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));background:#fff;color:#111;border:0;border-radius:4px;font:600 13px var(--f-ui);padding:9px 12px;cursor:pointer}
+.verdict .btn.chuteb{margin-left:10px;padding:6px 10px;font-weight:600}@media (max-width:520px){.verdict .btn.chuteb{display:block;margin:8px 0 0}}
+.btn.chute[aria-pressed="true"]{border-color:var(--mid);color:var(--mid);background:var(--mark)}
 .nextbar{display:flex;justify-content:flex-end;margin-top:12px}
 .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:6px}
 .perf-btn{margin-left:auto;font-family:var(--f-ui);padding:6px 10px}
@@ -234,6 +236,9 @@ figure.qimg figcaption{font-size:12.5px;color:var(--muted)}
 .ds-b{display:flex;flex-wrap:wrap;gap:8px}.ds-b .btn{font-family:var(--f-ui)}
 .ds-sec{font-size:13px;margin-top:3px;line-height:1.6}.ds-n,.ds-sp{color:var(--muted)}.ds-n{white-space:nowrap}
 .ds-ln{font:inherit;color:var(--accent);background:none;border:0;padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.cd-n{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13.5px;color:var(--muted)}.cd-n b{font-size:19px;font-weight:600;color:var(--ink);margin-right:5px}
+.cd-p{flex:1 1 100%;min-width:0;font-size:13.5px}.cd-p summary{cursor:pointer;color:var(--muted)}
+.cd-l{display:grid;grid-template-columns:minmax(0,1fr) auto 96px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.cd-p summary+.cd-l{margin-top:8px}.cd-l .btn{padding:6px 8px}
 .ds-lab{font-family:var(--f-ui);font-size:13px;color:var(--muted);margin:0 0 6px}
 .ds-pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px 28px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .ds-cv{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;font-size:13px;margin:8px 0;font-variant-numeric:tabular-nums}.ds-cv .perf-bar i{background:var(--accent)}.ds-cv span:last-child{color:var(--muted);text-align:right;white-space:nowrap;min-width:118px}
@@ -607,7 +612,7 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) 
 function saveF(){ try { localStorage.setItem(KEY + "-f", JSON.stringify(F)); } catch(e) {} }
 const id = i => Q[i].id;
 /* Filtros criados: S._f = {fid: {n, t, pts, ids, pt, sim, r: {pNNN: {sel, pick, seen, x}}, el, fim, u}} (vai junto com o progresso).
-   As chaves "re…"/"rv…" são do Desempenho (não aparecem na aba Filtros).
+   As chaves "re…"/"rv…"/"cd…" são do Desempenho (não aparecem na aba Filtros).
    Com um filtro aberto (ACT), as respostas ficam no próprio filtro; a resposta dada também vai para o diário e para o progresso geral. */
 let ACT = null; try { ACT = localStorage.getItem(KEY + "-act") || null; } catch(e) {}
 let TAB = "q"; try { const tb = localStorage.getItem(KEY + "-tab"); if (tb === "f" || tb === "b" || (tb === "a" && window.APP && window.APP.admin)) TAB = tb; } catch(e) {}
@@ -626,11 +631,28 @@ const areaOf = t => t.split(" › ")[0], subOf = t => t.split(" › ")[1];
 const esc = t => t.replace(/"/g,"&quot;");
 
 /* ---------- Diário permanente ----------
-   S._h = {pNNN: [[t, letra, acertou], …]}: cada resposta dada, em ordem (t = segundos desde 1970; t = 0 → respondida antes
+   S._h = {pNNN: [[t, letra, acertou, chute?], …]}: cada resposta dada, em ordem (t = segundos desde 1970; t = 0 → respondida antes
    de o diário existir, sem data). Vai junto com o progresso da conta e NÃO é apagado pelos botões "Apagar respostas".
    "Ver gabarito sem responder" não conta como tentativa. S._hs = 1: respostas antigas já copiadas para o diário. */
 const H = () => S._h || (S._h = {});
-function hAdd(i, pick){ const a = H()[id(i)] || (H()[id(i)] = []); a.push([Math.floor(Date.now()/1000), pick, pick === Q[i].a ? 1 : 0]); }
+function hAdd(i, pick, ch, t){ const a = H()[id(i)] || (H()[id(i)] = []), x = [t || Math.floor(Date.now()/1000), pick, pick === Q[i].a ? 1 : 0]; if (ch) x.push(1); a.push(x); }
+/* "Chutei": 4º valor da resposta no diário. Ímpar = chute; cada mudança soma 1, e na junção de dois aparelhos vale o maior. */
+const chute = x => !!(x && (+x[3] || 0) % 2);
+const ultima = i => { const a = S._h && S._h[id(i)]; return a && a.length ? a[a.length-1] : null; };
+/* ---------- Caderno de erros ----------
+   Sai todo do diário (nada a mais é guardado). Entra a questão errada ou acertada no chute; volta em 3, 10 e 30 dias.
+   Cada acerto sem chute na data (ou depois dela) passa para o prazo seguinte; o terceiro tira do caderno. Acerto antes da data não
+   conta; erro ou chute volta ao começo. Resposta sem data (t = 0): já está na hora. */
+const CDP = [3, 10, 30];
+const diaMais = (t, n) => { const d = new Date(t*1000); d.setHours(0,0,0,0); d.setDate(d.getDate() + n); return d.getTime()/1000; };
+function cdDe(a){   /* null = nunca entrou; {s: acertos na data, d: quando volta, out: 1 se já saiu} */
+  let c = null;
+  (a || []).forEach(x=>{
+    if (!x[2] || chute(x)) c = {s: 0, d: x[0] ? diaMais(x[0], CDP[0]) : 0};
+    else if (c && !c.out && x[0] >= c.d) { const s = c.s + 1; c = s >= CDP.length ? {s, d: 0, out: 1} : {s, d: diaMais(x[0], CDP[s])}; }
+  });
+  return c;
+}
 function hSeed(){
   if (S._hs) return false;
   Object.keys(S).forEach(k=>{ const r = S[k]; if (k[0] !== "_" && r && r.pick != null && IDX[k] != null && !(S._h && S._h[k] && S._h[k].length)) H()[k] = [[0, r.pick, r.pick === Q[IDX[k]].a ? 1 : 0]]; });
@@ -719,7 +741,7 @@ function qHTML(i){
   if (q.img) h += `<figure class="qimg"><button class="zoomimg" data-src="${q.img}" aria-label="Ampliar imagem"><img src="${q.img}" alt="${esc(q.ic||"Imagem da questão")}" loading="lazy"></button>${q.ic?`<figcaption>${q.ic} Toque para ampliar.</figcaption>`:""}</figure>`;
   if (q.i) h += `<ol class="items${q.corr?" corr":""}">` + q.i.map((it,k)=>`<li>${q.corr?"":`<span class="rn">${R[k]}.</span>`}<span>${it[0]}</span></li>`).join("") + `</ol>`;
   h += `<ul class="opts">` + q.o.map((o,k)=>`<li class="orow"><button class="opt" id="o${i}-${k}" data-q="${i}" data-k="${k}"><span class="letter">${L[k]}</span><span class="otext">${o[0]}</span></button><button class="strike" id="x${i}-${k}" data-q="${i}" data-k="${k}" aria-pressed="false" aria-label="Riscar alternativa ${L[k]}" title="Riscar alternativa">${STRIKE_SVG}</button></li>`).join("") + `</ul>`;
-  h += `<div class="qactions"><button class="btn primary" id="go${i}" data-q="${i}" disabled>Responder</button><button class="btn ghost" id="sk${i}" data-q="${i}">Ver gabarito sem responder</button><span class="hint" id="hn${i}"></span></div><div class="fb"></div>`;
+  h += `<div class="qactions"><button class="btn primary" id="go${i}" data-q="${i}" disabled>Responder</button><button class="btn chute" id="ch${i}" data-q="${i}" type="button" disabled title="Responder e pôr a questão no caderno de erros, mesmo se acertar">Chutei</button><button class="btn ghost" id="sk${i}" data-q="${i}">Ver gabarito sem responder</button><span class="hint" id="hn${i}"></span></div><div class="fb"></div>`;
   return h;
 }
 
@@ -742,6 +764,8 @@ function paint(i){
   });
   const go = document.getElementById("go"+i), sk = document.getElementById("sk"+i), hn = document.getElementById("hn"+i);
   go.hidden = sk.hidden = d || sim; go.disabled = s.sel == null;
+  const ch = document.getElementById("ch"+i); ch.hidden = d || (sim && s.pick == null); ch.disabled = !sim && s.sel == null;   /* no simulado, só marca; fora dele, responde */
+  if (sim) ch.setAttribute("aria-pressed", String(!!s.ch)); else ch.removeAttribute("aria-pressed");
   hn.textContent = (!d && !sim && s.sel != null) ? `Marcada: ${L[s.sel]}` : "";
   sec.querySelector(".fb").innerHTML = d ? fbHTML(i) : "";
 }
@@ -761,7 +785,9 @@ function fbHTML(i){
   const q = Q[i], s = rec(i);
   let v;
   if (!answered(i)) v = `<p class="verdict neutral">${fimOn() ? "Em branco. " : "Gabarito visto, sem resposta. "}Gabarito: ${L[q.a]}${fimOn() ? "" : ` <button class="btn unsee" type="button" data-q="${i}">Esconder gabarito e responder</button>`}</p>`;
-  else v = s.pick === q.a ? `<p class="verdict ok">Você acertou. Gabarito: ${L[q.a]}</p>` : `<p class="verdict bad">Você marcou ${L[s.pick]}. Gabarito: ${L[q.a]}</p>`;
+  else if (s.pick === q.a) { const u = ultima(i), c = chute(u);
+    v = `<p class="verdict ok">Você acertou${c ? " no chute" : ""}. Gabarito: ${L[q.a]}${u && u[1] === s.pick ? ` <button class="btn chuteb" type="button" data-q="${i}">${c ? "Não foi chute" : "Foi chute"}</button>` : ""}</p>`; }
+  else v = `<p class="verdict bad">Você marcou ${L[s.pick]}. Gabarito: ${L[q.a]}</p>`;
   let h = `<div class="feedback">${v}`;
   if (q.ctx) h += `<div class="ctx"><b>Contexto.</b> ${q.ctx}</div>`;
   if (q.i) {
@@ -912,7 +938,11 @@ document.getElementById("list").addEventListener("click", e=>{
   if (sm) { const i = +sm.dataset.q, s = S[id(i)] || (S[id(i)] = {}); if (s.m) delete s.m; else s.m = 1; save(); paintStar(i); refreshCell(i); updateStats(); return; }
   const rf = e.target.closest(".rep-form");
   if (rf) { if (e.target.closest(".rep-cancel")) rf.hidden = true; return; }
-  const o = e.target.closest(".opt"), x = e.target.closest(".strike"), go = e.target.closest(".btn.primary:not(.next-open)"), sk = e.target.closest(".btn.ghost:not(.unsee)"),
+  const cb = e.target.closest(".chuteb");
+  if (cb) { const i = +cb.dataset.q, u = ultima(i); if (!u) return; u[3] = (+u[3] || 0) + 1; save(); paint(i); updateStats(); const n = document.querySelector(`#q${i} .chuteb`); if (n) n.focus({preventScroll: true}); return; }
+  const ch = e.target.closest(".chute");
+  if (ch && !ch.disabled && simOn()) { const i = +ch.dataset.q, s = st(i); if (s.pick == null) return; if (s.ch) delete s.ch; else s.ch = 1; tickSave(); paint(i); return; }
+  const o = e.target.closest(".opt"), x = e.target.closest(".strike"), go = (ch && !ch.disabled ? ch : null) || e.target.closest(".btn.primary:not(.next-open)"), sk = e.target.closest(".btn.ghost:not(.unsee)"),
         nx = e.target.closest(".next-open"), tg = e.target.closest(".qtag"), zi = e.target.closest(".zoomimg");
   if (zi) { openLB(zi.dataset.src); return; }
   const ro = e.target.closest(".rs-open"); if (ro) { openRS(ro.dataset.f, ro.dataset.s); return; }
@@ -921,7 +951,7 @@ document.getElementById("list").addEventListener("click", e=>{
   if (nx) { const n = nextOpen(+nx.dataset.q); if (n != null) goTo(n); else if (AF() && oculto(ACT)) openAnalise(); else nx.replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"Não há mais questões não respondidas neste filtro."})); return; }
   if (o && !o.disabled && simOn()) {
     const i = +o.dataset.q, k = +o.dataset.k, s = st(i);
-    if (s.pick === k) delete s.pick; else { s.pick = k; if (s.x) s.x = s.x.filter(v=>v!==k); }
+    if (s.pick === k) { delete s.pick; delete s.ch; } else { s.pick = k; if (s.x) s.x = s.x.filter(v=>v!==k); }
     tickSave(); paint(i); refreshCell(i); renderSess();
   } else if (o && !o.disabled) {
     const i = +o.dataset.q, k = +o.dataset.k, s = st(i);
@@ -931,12 +961,12 @@ document.getElementById("list").addEventListener("click", e=>{
   } else if (x && !x.disabled) {
     const i = +x.dataset.q, k = +x.dataset.k, s = st(i);
     s.x = s.x || [];
-    if (s.x.includes(k)) s.x = s.x.filter(v=>v!==k); else { s.x.push(k); if (s.sel === k) s.sel = null; if (simOn() && s.pick === k) delete s.pick; }
+    if (s.x.includes(k)) s.x = s.x.filter(v=>v!==k); else { s.x.push(k); if (s.sel === k) s.sel = null; if (simOn() && s.pick === k) { delete s.pick; delete s.ch; } }
     if (AF()) AF().u = now(); save(); paint(i); refreshCell(i); renderSess();
   } else if (go && !go.disabled) {
     const i = +go.dataset.q, s = st(i);
     if (s.sel == null) return;
-    s.pick = s.sel; hAdd(i, s.pick); if (AF()) { mirror(i, s.pick); AF().u = now(); } S[lastK()] = id(i); save(); paint(i); refreshCell(i); updateStats();
+    s.pick = s.sel; hAdd(i, s.pick, !!ch); if (AF()) { mirror(i, s.pick); AF().u = now(); } S[lastK()] = id(i); save(); paint(i); refreshCell(i); updateStats();
   } else if (sk) {
     const i = +sk.dataset.q, s = st(i); s.seen = now(); delete s.ns; if (AF()) AF().u = now(); S[lastK()] = id(i); save(); paint(i); refreshCell(i); updateStats();
   }
@@ -958,7 +988,7 @@ document.querySelector(".panel").addEventListener("click", e=>{
 /* ---------- Desempenho (tela única: painel do TSA, revisão do dia, onde ganhar questões, progresso e mapa) ----------
    Tudo vem do diário S._h (última resposta de cada questão, no ponto principal q.pp); nada aqui apaga respostas.
    "Refazer erradas" e "Revisão do dia" abrem como filtro (S._f), com chaves próprias que não aparecem na aba Filtros:
-   "re<ponto>" (erradas do ponto) e "rv<AAAAMMDD>" / "rv<AAAAMMDD>-2" (revisões do dia). */
+   "re<ponto>" (erradas do ponto), "rv<AAAAMMDD>" / "rv<AAAAMMDD>-2" (revisões do dia) e "cd<AAAAMMDD>…" (caderno de erros). */
 (function(){ const d = document.getElementById("filt"); try { if (localStorage.getItem(KEY + "-filt") === "1") d.open = true; } catch(e) {}
   d.addEventListener("toggle", ()=>{ try { localStorage.setItem(KEY + "-filt", d.open ? "1" : "0"); } catch(e) {} }); })();
 document.addEventListener("keydown", e=>{ if (e.key==="Escape" && !document.querySelector(".drw,.full,.lb,.rzrep")) { const o = document.querySelector(".perf"); if (o) { o.remove(); document.body.classList.remove("noscroll"); } } });
@@ -969,7 +999,7 @@ const dm = d => String(d.getDate()).padStart(2,"0") + "/" + String(d.getMonth()+
 const pc = (a, b) => b ? Math.round(100*a/b) : null;
 
 const MINR = 10, FRACO = 70, FIRME = 85;   /* menos de 10 respostas: o ponto não é julgado */
-const oculto = k => /^(rv|re)\d/.test(k);
+const oculto = k => /^(rv|re|cd)\d/.test(k);
 const isRv = k => /^rv\d/.test(k || "");
 const secOf = q => q.rs && q.rs[0] ? q.rs[0] : null;
 function desData(){
@@ -1080,6 +1110,25 @@ function refazer(X){
   FL()[k] = {n: "Refazer erradas · " + ptShort(X.p), t, pts: [X.p], ids, pt: ids.map(()=>X.p), sim: 0, r: {}, el: 0, fim: 0, u: t};
   save(); openSess(k);
 }
+/* ----- caderno de erros (regra em cdDe): o que está na hora, o que está agendado e o que já saiu ----- */
+function cdLista(){
+  const h = S._h || {}, t = now(), R = {hoje: [], ag: [], out: 0, prox: 0, P: {}};
+  const sim = new Set(Object.values(S._f || {}).filter(f=>f && !f.del && f.sim && !f.fim && f.ids).flatMap(f=>f.ids));   /* simulado em andamento: não antecipa */
+  ORDER.forEach(i=>{ const c = cdDe(h[id(i)]); if (!c) return; if (c.out) { R.out++; return; }
+    const v = c.d <= t && !sim.has(id(i)), p = PP(Q[i]), X = R.P[p] || (R.P[p] = {p, n: 0, h: 0}); X.n++;
+    if (v) { X.h++; R.hoje.push([i, c]); } else { R.ag.push([i, c]); if (c.d > t && (!R.prox || c.d < R.prox)) R.prox = c.d; } });
+  return R;
+}
+const cdAberto = () => Object.entries(S._f || {}).filter(([k,f])=>k.startsWith("cd" + dayKey(new Date())) && f && !f.del && Array.isArray(f.ids) && fAc(f) === AC && rvFeitas(f) && rvFeitas(f) < fIdx(f).length).sort((a,b)=>b[1].t-a[1].t)[0];
+/* primeiro as que já tiveram acerto na data (para não perder o prazo), depois as mais antigas; empate sorteado, para misturar os pontos */
+function cdCria(n, p){
+  const L = shuffle(cdLista().hoje.filter(x=>!p || PP(Q[x[0]]) === p)).sort((a,b)=>(b[1].s>0)-(a[1].s>0) || a[1].d-b[1].d).slice(0, n).map(x=>x[0]); if (!L.length) return;
+  const ids = shuffle(L), base = "cd" + dayKey(new Date()), t = now(), V = Object.entries(FL()).filter(([k,f])=>/^cd\d/.test(k) && f && !f.del);
+  V.filter(([k,f])=>!rvFeitas(f)).concat(V.filter(([k,f])=>rvFeitas(f)).sort((a,b)=>b[1].t-a[1].t).slice(5)).forEach(([k])=>{ FL()[k] = {del: 1, u: t}; });   /* as não começadas e as antigas saem; as respostas ficam no diário */
+  let k = base, j = 1; while (FL()[k]) k = base + "-" + (++j);
+  FL()[k] = {n: "Caderno de erros" + (p ? " · " + ptShort(p) : ""), t, pts: [...new Set(ids.map(i=>PP(Q[i])))], ids: ids.map(id), pt: ids.map(i=>PP(Q[i])), sim: 0, r: {}, el: 0, fim: 0, u: t};
+  save(); openSess(k);
+}
 /* resumo do ponto: o que concentra mais erros; sem erros, o primeiro do ponto */
 function rzDoPonto(X){
   const c = {}; Object.values(X.sec).forEach(g=>c[g.f] = (c[g.f]||0) + g.bad);
@@ -1108,6 +1157,15 @@ function openDes(topo){
     if (!T.length) return s;
     const X = T[RVX % T.length];
     return s + `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${RVN} questões · ${tea ? vale(X.p) + acerto(X) : `${X.pc}% de acerto no tema`}</span></div><div class="ds-b">${T.length > 1 ? `<button class="btn" type="button" data-troca="">Trocar tema</button>` : ""}<button class="btn${H1.length ? "" : " primary"}" type="button" data-novo="${X.p}">${H1.length ? "Fazer mais uma" : "Começar"}</button></div></div>`;
+  };
+  const caderno = () => {
+    const C = cdLista(), n = C.hoje.length, tot = n + C.ag.length, ab = cdAberto();
+    if (!tot && !C.out) return `<div class="empty">Nenhuma questão no caderno.</div>`;
+    const bt = [10, 20].filter((v,k)=>k ? n > 10 : n).map((v,k)=>`<button class="btn${k || ab ? "" : " primary"}" type="button" data-cd="${v}">Revisar ${Math.min(v, n)}</button>`).join("");
+    const L = Object.values(C.P).sort((a,b)=>b.h-a.h || b.n-a.n || a.p-b.p);
+    return `<div class="ds-rv${n ? "" : " feita"}"><div class="ds-t"><div class="cd-n"><span><b>${n}</b>para hoje</span><span><b>${C.ag.length}</b>agendadas</span><span><b>${C.out}</b>${C.out === 1 ? "dominada" : "dominadas"}</span></div>${!n && C.prox ? `<span>Próxima em ${dm(new Date(C.prox*1000))}</span>` : ""}</div>
+      <div class="ds-b">${ab ? `<button class="btn primary" type="button" data-rv="${ab[0]}">Continuar (${rvFeitas(ab[1])}/${fIdx(ab[1]).length})</button>` : ""}${bt}${tot ? `<button class="btn" type="button" data-cdl="1">Ver na lista</button>` : ""}</div>
+      ${L.length > 1 ? `<details class="cd-p"><summary>Por ${AC === "dor" ? "tema" : "ponto"} · para hoje/total</summary>${L.map(X=>`<div class="cd-l"><span>${escH(ptShort(X.p))}</span><span class="ds-n">${X.h}/${X.n}</span>${X.h ? `<button class="btn" type="button" data-cd="20" data-cdp="${X.p}">Revisar ${Math.min(20, X.h)}</button>` : "<i></i>"}</div>`).join("")}</details>` : ""}</div>`;
   };
   /* prova de 100 questões: acertaria, erraria e sem dados */
   const barra = (...L) => L.map((v,k)=>v > .005 ? `<i class="ts-${"aes"[k]}" style="flex:${v.toFixed(3)} 0 0"></i>` : "").join("");
@@ -1153,6 +1211,7 @@ function openDes(topo){
   if (!D.n && !tea) h += `<div class="empty">Nenhuma resposta ainda.</div>`;
   else {
     h += `<h3 class="hist-h">Revisão do dia</h3><div id="ds-rv">${revisao()}</div>`;
+    h += `<h3 class="hist-h">Caderno de erros</h3><div id="ds-cd">${caderno()}</div>`;
     if (tea) h += `<h3 class="hist-h">Onde ganhar mais questões</h3>` + ganhar();
     else h += `<h3 class="hist-h">Precisa de atenção</h3>` + (att.length ? att.map(X=>`<div class="ds-at"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${X.pc}% de acerto · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"} em ${X.n}</span>${erros(X)}</div><div class="ds-b">${bRe(X)}${bRz(X)}</div></div>`).join("")
       : `<p class="perf-note">${Object.values(D.P).some(X=>X.n >= MINR) ? `Nenhum ${AC === "dor" ? "tema" : "ponto"} abaixo de 80%.` : `Ainda não há ${AC === "dor" ? "tema" : "ponto"} com 10 respostas.`}</p>`);
@@ -1171,6 +1230,8 @@ function openDes(topo){
     if (b = c("[data-troca]")) { const k = b.dataset.troca; if (k) { FL()[k] = {del: 1, u: now()}; save(); } RVX++; o.querySelector("#ds-rv").innerHTML = revisao(); const n = o.querySelector("[data-troca]"); if (n) n.focus(); return; }
     if (b = c("[data-novo]")) { close(); rvCria(D.P[+b.dataset.novo]); return; }
     if (b = c("[data-rv]")) { close(); openSess(b.dataset.rv); return; }
+    if (b = c("[data-cd]")) { close(); cdCria(+b.dataset.cd, +b.dataset.cdp || 0); return; }
+    if (c("[data-cdl]")) { const C = cdLista(), ids = C.hoje.concat(C.ag).map(x=>id(x[0])); close(); setTab("q", true); F = Object.assign(F, F0(), {tr: {n: "caderno de erros", ids}}); saveF(); page = 0; renderList(true); return; }
     if (b = c("[data-re]")) { close(); refazer(D.P[+b.dataset.re]); return; }
     if (b = c("[data-rz]")) { openFull(rzDoPonto(D.P[+b.dataset.rz])); return; }
     if (b = c(".ds-ln")) { openRS(b.dataset.f, b.dataset.s); return; }
@@ -1247,7 +1308,8 @@ function openNt(){
 document.getElementById("nt-btn").addEventListener("click", openNt);
 /* ---------- Quantas vezes ESTE usuário já respondeu a questão (em qualquer lugar: lista, treinos, filtros, simulados finalizados).
    Conta pelo diário S._h; "Ver gabarito sem responder" não conta. ---------- */
-function cntTxt(i){ const a = S._h && S._h[Q[i].id], n = a ? a.length : 0; return n ? `Você já respondeu ${n} ${n===1?"vez":"vezes"}` : ""; }
+function cntTxt(i){ const a = S._h && S._h[Q[i].id], n = a ? a.length : 0; if (!n) return "";
+  const c = cdDe(a); return `Você já respondeu ${n} ${n===1?"vez":"vezes"}` + (!c ? "" : c.out ? " · Saiu do caderno de erros" : ` · Caderno de erros: ${c.d <= now() ? "para hoje" : "volta em " + dm(new Date(c.d*1000))}`); }
 setInterval(()=>{ if (document.visibilityState === "visible") loadReps(); }, 5*60000);
 async function loadReps(){ try { REPS = (await REP.list()) || []; } catch(e) { REPS = []; } paintRepBtn(); paintNt();
   document.querySelectorAll(".rep-q").forEach(b=>{ const q = Q[+b.dataset.q]; const has = repOpenFor(q.id); const dot = b.querySelector(".rep-dot"); if (has && !dot) b.insertAdjacentHTML("afterbegin",'<span class="rep-dot" title="Há reporte aberto"></span>'); if (!has && dot) dot.remove(); }); paintRaso(); }
@@ -1388,7 +1450,7 @@ function finishSim(){
   const f = AF(); if (!f || !simOn()) return;
   clockStop(); const t = now();
   f.ids.forEach(k=>{ const i = IDX[k], r = (f.r||{})[k]; if (i == null || !r || r.pick == null) return;
-    const a = H()[k] || (H()[k] = []); a.push([t, r.pick, r.pick === Q[i].a ? 1 : 0]); mirror(i, r.pick); });
+    hAdd(i, r.pick, r.ch, t); mirror(i, r.pick); });
   f.fim = t; f.u = t; save(); page = 0; renderList(true); openAnalise();
 }
 
@@ -2126,7 +2188,7 @@ const SUFIXO = CFG.sufixoSenha || "#tea";        // o Supabase exige ≥ 6 carac
 const $ = s => document.querySelector(s);
 const toEmail = u => u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "") + "@" + DOMINIO;
 const nice = e => { const n = (e || "").split("@")[0]; return n ? n.charAt(0).toUpperCase() + n.slice(1) : ""; };
-const NOMES = Object.assign({getulio: "Getúlio", bruno: "Bruno", guilherme: "Guilherme"}, CFG.nomes || {});
+const NOMES = Object.assign({getulio: "Getúlio", bruno: "Bruno", guilherme: "Guilherme", daniela: "Daniela"}, CFG.nomes || {});
 
 function loadScript(src, integrity){
   return new Promise((ok, err) => { const s = document.createElement("script"); s.src = src; if (integrity) { s.integrity = integrity; s.crossOrigin = "anonymous"; } s.onload = ok; s.onerror = () => err(new Error("Não carregou " + src)); document.head.appendChild(s); });
@@ -2275,7 +2337,8 @@ function junta(local, remote){
     if (k === "_h") {   /* diário permanente: junta as tentativas dos dois lados, sem repetir */
       const o = {};
       [(remote||{})._h || {}, local._h || {}].forEach(src => Object.entries(src).forEach(([q, a]) => {
-        const m = new Map((o[q] || []).map(x => [x[0] + ":" + x[1], x])); (a || []).forEach(x => m.set(x[0] + ":" + x[1], x));
+        const m = new Map((o[q] || []).map(x => [x[0] + ":" + x[1], x]));
+        (a || []).forEach(x => { const c = x[0] + ":" + x[1], y = m.get(c); if (!y || (+x[3] || 0) >= (+y[3] || 0)) m.set(c, x); });   /* x[3] = "chutei" (ímpar = sim): vale o maior */
         o[q] = [...m.values()].sort((x, y) => x[0] - y[0]); }));
       out._h = o; return; }
     if (k === "_hs") { out._hs = 1; return; }
