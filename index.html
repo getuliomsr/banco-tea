@@ -584,8 +584,9 @@ let AC = "tea"; try { if (localStorage.getItem(KEY + "-ac") === "dor" && Q.some(
 const inA = q => AC === "dor" ? !!q.pd : PT(q) <= 100 || PT(q) === 999;
 const PP = q => AC === "dor" ? q.pd : q.pp;   /* ponto principal no acervo atual */
 const gA = q => q.g.filter(t=>(areaOf(t) === DAREA) === (AC === "dor"));   /* tags do acervo atual */
-const tagPt = t => { const m = /(Ponto|Tema) (\d+)\b/.exec(t); return m ? (m[1] === "Tema" ? 100 : 0) + +m[2] : null; };
-const pNum = p => p > 100 ? p - 100 : p, pLab = p => (p > 100 ? "Tema " : "Ponto ") + pNum(p);
+const ECO = 57;   /* Ecocardiografia: filtro próprio no grupo TSA, sem número de ponto (qb/sba.py) */
+const tagPt = t => { if (/(^|› )Ecocardiografia$/.test(t)) return ECO; const m = /(Ponto|Tema) (\d+)\b/.exec(t); return m ? (m[1] === "Tema" ? 100 : 0) + +m[2] : null; };
+const pNum = p => p === ECO ? "Eco" : p > 100 ? p - 100 : p, pLab = p => p === ECO ? "Ecocardiografia" : (p > 100 ? "Tema " : "Ponto ") + pNum(p);
 const lastK = () => AC === "dor" ? "_lastd" : "_last";   /* última questão respondida, por acervo */
 const TODAS = Q.map((q,i)=>i).sort((a,b)=>PT(Q[a])-PT(Q[b]) || a-b);
 let ORDER = [];
@@ -678,8 +679,8 @@ function filtered(){
   return L0.slice().sort((a,b)=>pa(a)-pa(b) || pos[a]-pos[b]);
 }
 
-const ptNum = s => /^(Ponto|Tema) \d+/.test(s) ? pNum(tagPt(s)) : null;
-function rangeTxt(ns){ const a = [...new Set(ns)].sort((x,y)=>x-y), out = []; for (let k = 0; k < a.length; k++) { let j = k; while (j+1 < a.length && a[j+1] === a[j]+1) j++; out.push(j - k >= 2 ? a[k] + "–" + a[j] : j > k ? a[k] + ", " + a[j] : String(a[k])); k = j; } return out.join(", "); }
+const ptNum = s => tagPt(s) === ECO || /^(Ponto|Tema) \d+/.test(s) ? pNum(tagPt(s)) : null;
+function rangeTxt(ns){ const a = [...new Set(ns)].filter(x=>x !== "Eco").sort((x,y)=>x-y), out = []; for (let k = 0; k < a.length; k++) { let j = k; while (j+1 < a.length && a[j+1] === a[j]+1) j++; out.push(j - k >= 2 ? a[k] + "–" + a[j] : j > k ? a[k] + ", " + a[j] : String(a[k])); k = j; } if (ns.includes("Eco")) out.push("Eco"); return out.join(", "); }
 function subTxt(L){ if (L.length === 1) return L[0]; const ns = L.map(ptNum); return ns.every(n=>n!=null) ? (AC === "dor" ? "Temas " : "Pontos ") + rangeTxt(ns) : L.join(" · "); }
 function renderFilters(){
   const areas = {}; ORDER.forEach(i=>{ new Set(gA(Q[i]).map(areaOf)).forEach(a=>areas[a]=(areas[a]||0)+1); });
@@ -1003,7 +1004,7 @@ function desAtt(D){
    com o tempo (metade em 180 dias). ph = acerto do ponto puxado para a média da pessoa como se houvesse TSK respostas a mais: no teste com os
    históricos reais (22/12/2026), menos que isso previa pior que a própria média. c = quanto o ponto já foi testado (10 respostas recentes = 1).
    Prova de 100 = acertaria + erraria + sem dados; o que não foi testado nunca é contado como acerto. */
-const PESO = {"1": 1.33, "2": 0.94, "3": 1.0, "4": 3.08, "5": 2.63, "6": 1.41, "7": 1.32, "8": 1.62, "9": 2.54, "10": 2.11, "11": 1.86, "12": 2.26, "13": 2.53, "14": 1.4, "15": 2.77, "16": 1.9, "17": 2.35, "18": 1.83, "19": 1.12, "20": 1.43, "21": 2.1, "22": 1.86, "23": 0.65, "24": 1.35, "25": 3.95, "26": 1.96, "27": 2.07, "28": 2.41, "29": 2.0, "30": 1.48, "31": 3.82, "32": 1.0, "33": 1.72, "34": 1.26, "35": 1.4, "36": 1.54, "37": 1.46, "38": 1.56, "39": 1.61, "40": 1.05, "41": 1.21, "42": 3.94, "43": 2.16, "44": 1.03, "45": 2.54, "46": 1.98, "47": 2.96, "48": 2.1, "49": 1.34, "50": 1.45, "51": 1.54, "52": 1.48, "53": 1.06, "54": 0.52, "55": 0.44, "56": 0.56}, TSK = 20, TSMV = 180*86400, CORTE = 60;
+const PESO = {"1": 1.33, "2": 0.94, "3": 1.0, "4": 3.08, "5": 2.63, "6": 1.41, "7": 1.32, "8": 1.62, "9": 2.54, "10": 2.11, "11": 1.86, "12": 2.26, "13": 2.53, "14": 1.4, "15": 2.77, "16": 1.9, "17": 2.35, "18": 1.83, "19": 1.12, "20": 1.43, "21": 1.9, "22": 1.86, "23": 0.65, "24": 1.35, "25": 3.95, "26": 1.96, "27": 2.07, "28": 2.41, "29": 2.0, "30": 1.48, "31": 3.82, "32": 1.0, "33": 1.72, "34": 1.26, "35": 1.4, "36": 1.54, "37": 1.46, "38": 1.56, "39": 1.61, "40": 1.05, "41": 1.21, "42": 3.94, "43": 2.16, "44": 1.03, "45": 2.54, "46": 1.98, "47": 2.96, "48": 2.1, "49": 1.34, "50": 1.45, "51": 1.54, "52": 1.48, "53": 1.06, "54": 0.52, "55": 0.44, "56": 0.56, "57": 0.19}, TSK = 20, TSMV = 180*86400, CORTE = 60;
 function tsaEst(T){
   const h = S._h || {}, P = {}, ini = Object.values(h).reduce((m,a)=>a.reduce((x,r)=>r[0] && r[0] < x ? r[0] : x, m), T);   /* sem data (t = 0): vale o início do diário */
   let sn = 13, st = 20;   /* média da pessoa; parte de 65% enquanto há poucas respostas */
@@ -1328,8 +1329,9 @@ const now = () => Math.floor(Date.now()/1000);
 const FL = () => S._f || (S._f = {});
 const QP = Q.map(q=>[...new Set((q.g||[]).map(tagPt).filter(x=>x!=null))]);
 const PTI = {};   /* ponto → {me, nome} */
-Q.forEach(q=>(q.g||[]).forEach(t=>{ const m = /^(ME\d|TSA|R\+ Dor) › (?:Ponto|Tema) \d+ · (.+)$/.exec(t), p = tagPt(t); if (m && !PTI[p]) PTI[p] = {me: m[1], nome: m[2]}; }));
+Q.forEach(q=>(q.g||[]).forEach(t=>{ const m = /^(ME\d|TSA|R\+ Dor) › (?:(?:Ponto|Tema) \d+ · )?(.+)$/.exec(t), p = tagPt(t); if (m && !PTI[p]) PTI[p] = {me: m[1], nome: m[2]}; }));
 const ptShort = p => { const n = ((PTI[p]||{}).nome || "").replace(/^Anestesia (para|em|e|no|na|nos|nas) /i, ""); return n.charAt(0).toUpperCase() + n.slice(1); };
+const pFull = p => p === ECO ? pLab(p) : pLab(p) + " · " + ptShort(p);   /* "Ponto 21 · Monitorização" */
 function mirror(i, pick){ const g = S[id(i)] || (S[id(i)] = {}); g.pick = pick; delete g.sel; delete g.seen; delete g.x; }
 const shuffle = a => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random()*(k+1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
 const fmtT = s => { s = Math.max(0, Math.round(s||0)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(x).padStart(2,"0"); };
@@ -1409,7 +1411,7 @@ function openAnalise(){
   let h = `<div class="in"><div class="perf-h"><h2>${escH(f.n)}</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>
     <div class="an-big">${big == null ? "—" : big + "%"}</div>
     <div class="hist-tiles">${tiles.map(t=>`<div><b>${t[0]}</b><span>${t[1]}</span></div>`).join("")}</div>
-    <h3 class="hist-h">${AC === "dor" ? "Por tema" : "Por ponto"}</h3><div class="perf-me">${grp("p", p=>escH(pLab(+p) + " · " + ptShort(+p)))}</div>
+    <h3 class="hist-h">${AC === "dor" ? "Por tema" : "Por ponto"}</h3><div class="perf-me">${grp("p", p=>escH(pFull(+p)))}</div>
     <h3 class="hist-h">Por dificuldade</h3><div class="perf-me">${grp("d", d=>LV[d])}</div>
     <div class="an-act">${bad + (fim ? nb : 0) ? `<button class="btn primary" type="button" data-an="bad">Revisar erradas (${bad + (fim ? nb : 0)})</button>` : ""}<button class="btn" type="button" data-an="all">Ver questões</button></div></div>`;
   const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Análise"); o.innerHTML = h;
@@ -1456,7 +1458,7 @@ function buildSet(pts, N, cota){   /* cota {ponto: n}: simulado na proporção d
   return shuffle(out);
 }
 function fName(pts){
-  const a = pts.slice().sort((x,y)=>x-y), base = a.length === 1 ? `${pLab(a[0])} · ${ptShort(a[0])}` : (AC === "dor" ? "R+ Dor · temas " : "Pontos ") + rangeTxt(a.map(pNum)), sig = a.join(",");
+  const a = pts.slice().sort((x,y)=>x-y), base = a.length === 1 ? pFull(a[0]) : (AC === "dor" ? "R+ Dor · temas " : "Pontos ") + rangeTxt(a.map(pNum)), sig = a.join(",");
   const same = Object.entries(S._f || {}).filter(([k,f])=>f && !f.del && !oculto(k) && Array.isArray(f.pts) && f.pts.slice().sort((x,y)=>x-y).join(",") === sig).length;
   return same ? `${base} (${same + 1})` : base;
 }
@@ -1480,7 +1482,7 @@ function renderFView(){
   const auto = NF.pts.length ? fName(NF.pts) : "Nome do filtro";
   let h = `<form class="nf" id="nf">
       <div class="frow seg"${MEs.length < 2 ? " hidden" : ""}>${MEs.map(me=>`<button class="chip" type="button" data-me="${me}" aria-pressed="${NF.me===me}">${me}${nSel(me) ? ` <span class="src">· ${nSel(me)}</span>` : ""}</button>`).join("")}</div>
-      <div class="frow"><button class="chip" type="button" data-all="1" aria-pressed="${!!allOn}">Todos</button>${pts.map(p=>`<button class="chip" type="button" data-p="${p}" aria-pressed="${NF.pts.includes(p)}"><span class="pk">${pNum(p)}</span>${escH(ptShort(p))} <span class="src">${nAll[p]||0}</span></button>`).join("")}</div>
+      <div class="frow"><button class="chip" type="button" data-all="1" aria-pressed="${!!allOn}">Todos</button>${pts.map(p=>`<button class="chip" type="button" data-p="${p}" aria-pressed="${NF.pts.includes(p)}">${p === ECO ? "" : `<span class="pk">${pNum(p)}</span>`}${escH(ptShort(p))} <span class="src">${nAll[p]||0}</span></button>`).join("")}</div>
       <div class="frow seg">${[10,20,50,100].map(v=>`<button class="chip" type="button" data-n="${v}" aria-pressed="${NF.n===v}">${v}</button>`).join("")}</div>
       <input class="nf-nome" id="nf-nome" type="text" maxlength="60" autocomplete="off" placeholder="${escH(auto)}" value="${escH(NFNOME)}" aria-label="Nome do filtro">
       <label class="ck"><input type="checkbox" id="nf-sim" ${NF.sim ? "checked" : ""}> Modo simulado</label>
@@ -1717,7 +1719,7 @@ function setTheme(t, save){
 })();
 
 /* ---------- Resumos ---------- */
-/* Resumos: [arquivo, [pontos do programa], título], gerada do resumos/cadastro.py pelo build. A lista aparece agrupada por ME e ponto. 57 = bloco Ecocardiografia (grupo TSA; não é ponto do programa). */
+/* Resumos: [arquivo, [pontos do programa], título], gerada do resumos/cadastro.py pelo build. A lista aparece agrupada por ME e ponto. 57 (ECO) = bloco Ecocardiografia (grupo TSA; não é ponto do programa). */
 const RZLIST = [
   ["via-aerea-adulto",[5],"Manejo da via aérea no adulto"],
   ["anestesia-neuraxial",[17],"Raquianestesia, peridural e caudal"],
@@ -1901,7 +1903,7 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
   const meOf = n => n <= 19 ? "ME1" : n <= 36 ? "ME2" : n <= 54 ? "ME3" : "TSA";
   /* uma linha por ponto do programa; ponto com vários subresumos abre a lista deles (na ordem do RZLIST) */
   const PT = {}; Q.forEach(q=>(q.g||[]).forEach(t=>{ const m = /Ponto (\d+) · (.+)$/.exec(t); if (m) PT[+m[1]] = m[2]; }));
-  PT[57] = "Ecocardiografia"; const rot = n => n === 57 ? "Eco" : "Ponto " + n;
+  PT[ECO] = "Ecocardiografia"; const rot = n => n === ECO ? "Eco" : "Ponto " + n;
   const byP = {}, also = {};
   RZLIST.forEach(r=>{ (byP[r[1][0]] = byP[r[1][0]] || []).push(r); r[1].slice(1).forEach(p=>{ (also[p] = also[p] || []).push(r); }); });
   const item = (cap, txt, fn)=>{ const b = document.createElement("button"); b.className = "rz-item"; b.type = "button"; b.innerHTML = `<span class="cap">${cap}</span><span>${txt}</span>`; b.onclick = fn; return b; };
@@ -1925,7 +1927,7 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
     const head = item(rot(n), `${escH(PT[n]||L[0][2])}<span class="nsub">· ${L.length} subresumos</span><span class="chev" aria-hidden="true">›</span>`, ()=>{ sub.hidden = !sub.hidden; head.setAttribute("aria-expanded", String(!sub.hidden)); });
     head.setAttribute("aria-expanded","false"); head.setAttribute("aria-controls", sub.id);
     L.forEach((r,i)=>sub.appendChild(item(String(i+1), r[2], ()=>openFull(r[0],""))));
-    if (also[n]) { sub.appendChild(Object.assign(document.createElement("div"),{className:"rz-also",textContent:"Também neste ponto"})); also[n].forEach(r=>sub.appendChild(item(r[1][0] === 57 ? "Eco" : "P"+r[1][0], r[2], ()=>openFull(r[0],"")))); }
+    if (also[n]) { sub.appendChild(Object.assign(document.createElement("div"),{className:"rz-also",textContent:"Também neste ponto"})); also[n].forEach(r=>sub.appendChild(item(r[1][0] === ECO ? "Eco" : "P"+r[1][0], r[2], ()=>openFull(r[0],"")))); }
     box.append(head, sub);
   });
   Object.keys(grp).forEach(me=>{ grp[me]._h.querySelector(".nme").textContent = `${ME_NOME[me]} · ${nRz[me]} ${nRz[me]===1?"resumo":"resumos"}`; });
