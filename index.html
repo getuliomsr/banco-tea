@@ -239,6 +239,16 @@ figure.qimg figcaption{font-size:12.5px;color:var(--muted)}
 .cd-n{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13.5px;color:var(--muted)}.cd-n b{font-size:19px;font-weight:600;color:var(--ink);margin-right:5px}
 .cd-p{flex:1 1 100%;min-width:0;font-size:13.5px}.cd-p summary{cursor:pointer;color:var(--muted)}
 .cd-l{display:grid;grid-template-columns:minmax(0,1fr) auto 96px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.cd-p summary+.cd-l{margin-top:8px}.cd-l .btn{padding:6px 8px}
+#pl-fl{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:29;padding:12px 16px;border-radius:22px;box-shadow:0 4px 14px rgba(0,0,0,.22)}#pl-fl[hidden],#pl-fl.off{display:none}
+.pl-c.pl-f{border-color:var(--line)}.pl-f .ds-lab{margin-bottom:8px}
+#plano{margin:14px 0 -6px}#plano[hidden]{display:none}
+.pl-s{display:flex;flex-wrap:wrap;gap:2px 14px;margin:4px 0 0;padding:0;list-style:none;font-size:13px;color:var(--muted)}.pl-s li.at{color:var(--ink);font-weight:600}.pl-s li.ok{color:var(--ok)}
+.pl-c{padding:12px 14px;background:var(--surface);border:1px solid var(--accent);border-radius:8px;font-family:var(--f-ui)}
+.pl-v{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:10px}.pl-v .perf-bar i{background:var(--accent)}
+.pl-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 0;border-top:1px solid var(--line)}.pl-l.ok b{color:var(--muted)}
+.pl-tag{display:inline-block;font:600 11px/1 var(--f-ui);padding:3px 6px;border-radius:4px;border:1px solid var(--mid);color:var(--mid);vertical-align:1px;white-space:nowrap}
+.pl-c>.cd-p{border-top:1px solid var(--line);padding-top:11px;margin-top:0}.pl-c>.cd-p+.cd-p{margin-top:11px}
+.pl-cd{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-top:12px}.pl-fim{margin:0 0 12px;text-align:center;font:600 14px var(--f-ui);color:var(--ok)}
 .ds-lab{font-family:var(--f-ui);font-size:13px;color:var(--muted);margin:0 0 6px}
 .ds-pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px 28px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .ds-cv{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;font-size:13px;margin:8px 0;font-variant-numeric:tabular-nums}.ds-cv .perf-bar i{background:var(--accent)}.ds-cv span:last-child{color:var(--muted);text-align:right;white-space:nowrap;min-width:118px}
@@ -512,6 +522,8 @@ a.bib-cap:hover .t{color:var(--accent)}
   <div class="acv" id="acv" role="group" aria-label="Acervo" hidden><button type="button" data-ac="tea">TEA · TSA</button><button type="button" data-ac="dor">R+ Dor</button></div>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="q">Questões</button><button type="button" role="tab" data-tab="f">Filtros</button><button type="button" role="tab" data-tab="b">Biblioteca</button><button type="button" role="tab" data-tab="a" hidden>Admin</button></div>
   <div class="sbar" id="sbar" hidden></div>
+  <section class="ds-rv" id="plano" aria-label="Plano de hoje" hidden></section>
+  <button class="btn primary" type="button" id="pl-fl" hidden></button>
   <section id="fview" hidden></section>
   <section id="bview" hidden aria-label="Biblioteca"></section>
   <section id="aview" hidden aria-label="Painel do administrador"></section>
@@ -641,9 +653,9 @@ const chute = x => !!(x && (+x[3] || 0) % 2);
 const ultima = i => { const a = S._h && S._h[id(i)]; return a && a.length ? a[a.length-1] : null; };
 /* ---------- Caderno de erros ----------
    Sai todo do diário (nada a mais é guardado). Entra a questão errada ou acertada no chute; volta em 3, 10 e 30 dias.
-   Cada acerto sem chute na data (ou depois dela) passa para o prazo seguinte; o terceiro tira do caderno. Acerto antes da data não
+   Cada acerto sem chute na data (ou depois dela) passa para o prazo seguinte; com o terceiro, fica dominada e volta só mais uma vez, 90 dias depois. Acerto antes da data não
    conta; erro ou chute volta ao começo. Resposta sem data (t = 0): já está na hora. */
-const CDP = [3, 10, 30];
+const CDP = [3, 10, 30, 90], CDOM = 3;   /* CDOM acertos na data = dominada */
 const diaMais = (t, n) => { const d = new Date(t*1000); d.setHours(0,0,0,0); d.setDate(d.getDate() + n); return d.getTime()/1000; };
 function cdDe(a){   /* null = nunca entrou; {s: acertos na data, d: quando volta, out: 1 se já saiu} */
   let c = null;
@@ -1077,34 +1089,106 @@ const rvAll = () => Object.entries(S._f || {}).filter(([k,f])=>isRv(k) && f && !
 const rvHoje = () => { const t = "rv" + dayKey(new Date()); return rvAll().filter(([k])=>k === t || k.startsWith(t + "-")).sort((a,b)=>a[1].t-b[1].t); };
 const rvFeitas = f => fIdx(f).filter(i=>((f.r||{})[id(i)]||{}).pick != null).length;
 let RVX = 0;   /* "Trocar tema": quantos temas pular */
-/* tema: o ponto com mais questões a ganhar no TSA (no R+ Dor, o mais fraco) que não esteve nas últimas revisões (assim os temas se alternam) */
+/* tema da revisão do dia (só no R+ Dor): o mais fraco que não esteve nas últimas revisões (assim os temas se alternam) */
 function rvTemas(D){
-  const all = Object.values(D.P).filter(X=>X.n && X.tot >= RVN), J = all.filter(X=>X.n >= MINR), E = AC === "tea" ? tsaEst(now()).P : null,
-    L = E ? Object.values(D.P).filter(X=>E[X.p] && X.tot >= RVN).sort((a,b)=>E[b.p].g-E[a.p].g) : (J.length ? J : all).sort((a,b)=>a.sm-b.sm || a.p-b.p);
+  const all = Object.values(D.P).filter(X=>X.n && X.tot >= RVN), J = all.filter(X=>X.n >= MINR), L = (J.length ? J : all).sort((a,b)=>a.sm-b.sm || a.p-b.p);
   const rec = rvAll().sort((a,b)=>b[1].t-a[1].t).map(([k,f])=>f.pts[0]), fora = new Set(rec.slice(0, Math.min(5, L.length-1)));
   return L.filter(X=>!fora.has(X.p)).concat(L.filter(X=>fora.has(X.p)));
 }
-/* 10 questões: até 5 erradas (as mais antigas), novas (primeiro dos assuntos errados) e, se faltar, mais erradas e as certas
-   respondidas há mais tempo. O que foi respondido hoje só entra se não houver outra. */
+/* R+ Dor, 10 questões: até 5 erradas (as mais antigas), novas (primeiro dos assuntos errados) e, se faltar, mais erradas e as certas
+   respondidas há mais tempo. O que foi respondido hoje só entra se não houver outra.
+   TEA/TSA (bloco do ciclo): 8 novas e as 2 certas mais antigas; as erradas ficam por conta do caderno e só completam se faltar. */
 function rvMonta(X){
-  const h = S._h || {}, hoje = new Date(); hoje.setHours(0,0,0,0); const t0 = hoje.getTime()/1000, B = [], N = [], C = [], T = [];
+  const tea = AC === "tea", h = S._h || {}, hoje = new Date(); hoje.setHours(0,0,0,0); const t0 = hoje.getTime()/1000, B = [], N = [], C = [], T = [];
   const sim = new Set(Object.values(S._f || {}).filter(f=>f && !f.del && f.sim && !f.fim && f.ids).flatMap(f=>f.ids));   /* simulado em andamento: não antecipa */
-  ORDER.forEach(i=>{ const q = Q[i]; if (PP(q) !== X.p || sim.has(q.id)) return; const a = h[q.id], l = a && a.length ? a[a.length-1] : null;
-    if (!l) N.push(i); else if (l[0] >= t0) T.push([i, l[0]]); else (l[2] ? C : B).push([i, l[0]]); });
+  ORDER.forEach(i=>{ const q = Q[i]; if (PP(q) !== X.p || sim.has(q.id)) return; const a = h[q.id], l = a && a.length ? a[a.length-1] : null, c = tea && l ? cdDe(a) : null;
+    if (!l) N.push(i); else if (l[0] >= t0) T.push([i, l[0]]); else (l[2] && !(c && !c.out) ? C : B).push([i, l[0]]); });
   const sh = L => shuffle(L.slice()), ant = L => sh(L).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   const fr = i => { const s = secOf(Q[i]), g = s && X.sec[s[0] + "#" + s[1]]; return g ? g.bad : 0; };
-  const b = ant(B), n = sh(N).sort((x,y)=>(fr(y)>0)-(fr(x)>0)), ids = b.slice(0, 5);
-  [n, b.slice(5), ant(C), ant(T)].forEach(L=>{ for (const i of L) if (ids.length < RVN) ids.push(i); });
+  const b = ant(B), n = sh(N).sort((x,y)=>(fr(y)>0)-(fr(x)>0)), c = ant(C), ids = tea ? n.slice(0, RVN - Math.min(2, c.length)) : b.slice(0, 5);
+  (tea ? [c.slice(0, 2), n, c, b, ant(T)] : [n, b.slice(5), c, ant(T)]).forEach(L=>{ for (const i of L) if (ids.length < RVN && !ids.includes(i)) ids.push(i); });
   return shuffle(ids);
 }
-function rvCria(X){
+function rvCria(X, pos){   /* pos: bloco do ciclo; sem ela ("Treinar 10"), adianta o próximo bloco do ponto nesta volta */
+  const tea = AC === "tea";
+  if (tea && pos == null) { const ab = cicAbertos().find(([k,f])=>f.pts[0] === X.p); if (ab) { openSess(ab[0]); return; } }
   const ids = rvMonta(X); if (!ids.length) return;
+  if (tea && !S._cic) S._cic = cic();   /* a volta só é guardada quando começa o primeiro bloco */
   const base = "rv" + dayKey(new Date()), t = now(); let k = base, j = 1; while (FL()[k] && !FL()[k].del) k = base + "-" + (++j);   /* os dois acervos dividem as chaves do dia */
+  if (tea && pos == null) pos = cicLivres().find(i=>S._cic.q[i] === X.p);
   rvHoje().forEach(([j,f])=>{ if (!rvFeitas(f)) FL()[j] = {del: 1, u: t}; });   /* a de hoje que nem começou dá lugar a esta */
   rvAll().sort((a,b)=>b[1].t-a[1].t).slice(20).forEach(([k])=>{ FL()[k] = {del: 1, u: t}; });   /* guarda só as últimas */
-  FL()[k] = {n: "Revisão do dia · " + ptShort(X.p), t, pts: [X.p], ids: ids.map(id), pt: ids.map(()=>X.p), sim: 0, r: {}, el: 0, fim: 0, u: t};
+  FL()[k] = {n: (!tea ? "Revisão do dia" : pos == null ? "Treino" : "Ciclo") + " · " + ptShort(X.p), t, pts: [X.p], ids: ids.map(id), pt: ids.map(()=>X.p), sim: 0, r: {}, el: 0, fim: 0, u: t};
+  if (tea) { FL()[k].c = pos == null ? -1 : pos; FL()[k].ct = S._cic.t; }
   RVX = 0; save(); openSess(k);
 }
+/* ----- ciclo de estudo (só no TEA/TSA) -----
+   Uma volta passa por todos os pontos, em blocos de 10 questões: um bloco por questão esperada na prova (PESO, no mínimo 1) e mais um para
+   cada ponto de atenção. É uma fila, sem datas: dia sem estudo não acumula nada. Os blocos do mesmo ponto ficam espalhados pela volta.
+   S._cic = {v: volta, t: início, q: [ponto de cada bloco], d: {bloco: quando terminou}, s: {bloco: quando foi deixado para depois}, u}.
+   Sessão "rv…" do ciclo: c = bloco (-1 = treino além da volta), ct = início da volta, fd = quando terminou. */
+const BLD = 2, CDN = 20, NAT = 5;   /* por dia: blocos e questões do caderno; NAT = pontos de atenção */
+/* pontos de atenção: g = os NAT com mais questões a ganhar na prova (os nunca testados sobem); f = até 4 outros, os de menor acerto (abaixo de 80%, 10+ respostas) */
+function atencao(E, D){
+  const g = Object.values(D.P).filter(X=>E[X.p] && X.tot >= RVN).sort((a,b)=>E[b.p].g-E[a.p].g).slice(0, NAT).map(X=>X.p),
+    f = Object.values(D.P).filter(X=>E[X.p] && X.tot >= RVN && X.n >= MINR && X.pc < 80 && !g.includes(X.p)).sort((a,b)=>a.sm-b.sm).slice(0, 4).map(X=>X.p);
+  return {g, f, t: g.concat(f)};
+}
+function cicNova(v){
+  const D = desData(), at = atencao(tsaEst(now()).P, D).t, L = [], t = now();
+  Object.keys(PESO).map(Number).filter(p=>D.P[p] && D.P[p].tot >= RVN).forEach(p=>{ const a = at.includes(p), b = Math.max(1, Math.round(PESO[p])) + (a ? 1 : 0), r = Math.random()*(a ? .001 : 1);   /* os de atenção abrem a volta */
+    for (let j = 0; j < b; j++) L.push([(j + r)/b, p]); });
+  const q = L.sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  for (let i = 1; i < q.length - 1; i++) if (q[i] === q[i-1]) [q[i], q[i+1]] = [q[i+1], q[i]];
+  return {v, t, q, d: {}, s: {}, u: t};
+}
+let CICT = null;   /* volta ainda não começada: só na memória */
+const cic = () => S._cic || CICT || (CICT = cicNova(1));
+const cicPend = () => { const C = cic(), s = C.s || {}; return C.q.map((p,i)=>i).filter(i=>!C.d[i]).sort((a,b)=>(s[a]||0)-(s[b]||0) || a-b); };
+const completo = f => { const L = fIdx(f); return L.length > 0 && L.every(i=>{ const r = (f.r||{})[id(i)] || {}; return r.pick != null || r.seen; }); };
+const cicAbertos = () => rvAll().filter(([k,f])=>!f.fd && rvFeitas(f) && !completo(f) && (f.ct === cic().t || k.startsWith("rv" + dayKey(new Date())))).sort((a,b)=>a[1].t-b[1].t);
+const cicLivres = () => { const o = new Set(cicAbertos().filter(([k,f])=>f.ct === cic().t).map(([k,f])=>f.c)); return cicPend().filter(i=>!o.has(i)); };
+/* bloco terminado → marca na volta; volta completa → começa a seguinte */
+function cicSync(){
+  if (AC !== "tea") return; let m = false;
+  rvAll().forEach(([k,f])=>{ if (f.fd || !completo(f)) return;
+    m = true; f.fd = f.c == null ? f.t : now(); f.u = now(); const C = S._cic; if (!C || f.c == null) return;   /* sem c: revisão do dia de antes do ciclo */
+    if (f.ct !== C.t) { if (f.t < C.t) return; const p = cicPend().find(i=>C.q[i] === f.pts[0]); f.ct = C.t; f.c = p == null ? -1 : p; }   /* outra volta, de outro aparelho */
+    if (f.c >= 0 && !C.d[f.c]) { C.d[f.c] = f.fd; C.u = now(); } });
+  if (S._cic && !cicPend().length) { S._cic = cicNova(S._cic.v + 1); m = true; }
+  if (m) save();
+}
+/* o dia: caderno (até CDN questões) e BLD blocos; prox = o próximo passo */
+function plano(){
+  const C = cdLista(), dk = dayKey(new Date()), ab = cdAberto(), L = [];
+  const fe = Object.entries(S._f || {}).filter(([k,f])=>k.startsWith("cd" + dk) && f && !f.del && Array.isArray(f.ids) && fAc(f) === AC).reduce((s,[k,f])=>s + rvFeitas(f), 0);
+  const falta = Math.min(Math.max(0, CDN - fe), C.hoje.length), cok = ab ? fe >= CDN : !falta;
+  if (fe || C.hoje.length + C.ag.length + C.out) L.push({cd: 1, nome: "Caderno de erros", ok: cok, k: ab && !cok ? ab[0] : null, f: ab && ab[1], n: falta, fe});
+  const feitos = rvAll().filter(([k,f])=>f.fd && dayKey(new Date(f.fd*1000)) === dk).sort((a,b)=>a[1].fd-b[1].fd), abt = cicAbertos(), liv = cicLivres();
+  feitos.forEach(([k,f])=>L.push({p: f.pts[0], nome: ptShort(f.pts[0]), ok: true, k, f}));
+  abt.forEach(([k,f])=>L.push({p: f.pts[0], nome: ptShort(f.pts[0]), ok: false, k, f}));
+  const extra = feitos.length >= BLD && !abt.length ? 0 : Math.max(0, BLD - feitos.length - abt.length);
+  liv.slice(0, extra).forEach(i=>L.push({p: cic().q[i], nome: ptShort(cic().q[i]), ok: false, pos: i}));
+  const fim = cok && feitos.length >= BLD, mais = {p: cic().q[liv[0]], nome: ptShort(cic().q[liv[0]]), ok: false, pos: liv[0], mais: 1};
+  return {L, C, fim, prox: (fim ? L.find(x=>!x.ok && x.k) : L.find(x=>!x.ok)) || mais, liv: liv.slice(extra)};
+}
+function planoVai(x){
+  if (x.k) openSess(x.k); else if (x.cd) cdCria(x.n); else rvCria({p: x.p, sec: desData().P[x.p].sec}, x.pos);
+}
+const planoBt = x => x.k ? "Continuar" : x.mais ? "Fazer mais um bloco" : "Começar";
+/* faixa da tela principal: o próximo passo a um toque */
+function paintPlano(P){
+  const el = document.getElementById("plano"), fl = document.getElementById("pl-fl"); el.hidden = !P || TAB !== "q"; fl.hidden = el.hidden || P.fim; if (el.hidden) { el.innerHTML = ""; return; }
+  fl.textContent = "Plano de hoje · " + planoBt(P.prox).toLowerCase();
+  el.innerHTML = `<div class="ds-t"><b>${P.fim ? "✓ Plano de hoje feito" : "Plano de hoje"}</b><ol class="pl-s">${P.L.map(x=>`<li class="${x.ok ? "ok" : x === P.prox ? "at" : ""}">${x.ok ? "✓ " : ""}${escH(x.nome)}</li>`).join("")}</ol></div>
+    <div class="ds-b"><button class="btn" type="button" id="pl-at">Pontos de atenção</button><button class="btn${P.fim ? "" : " primary"}" type="button" id="pl-go">${planoBt(P.prox)}</button></div>`;
+}
+document.getElementById("pl-fl").addEventListener("click", ()=>planoVai(plano().prox));
+if (window.IntersectionObserver) new IntersectionObserver(L=>document.getElementById("pl-fl").classList.toggle("off", L[L.length-1].isIntersecting)).observe(document.getElementById("plano"));   /* só aparece com a faixa fora da tela */
+document.getElementById("plano").addEventListener("click", e=>{
+  if (e.target.closest("#pl-go")) planoVai(plano().prox);
+  else if (e.target.closest("#pl-at")) { DESP = null; openDes(); const h = document.getElementById("ds-aten"); if (h) h.scrollIntoView({block: "start"}); }
+});
 function refazer(X){
   const t = now(), k = "re" + X.p, ids = X.bad.map(x=>Q[x[0]].id); if (!ids.length) return;
   FL()[k] = {n: "Refazer erradas · " + ptShort(X.p), t, pts: [X.p], ids, pt: ids.map(()=>X.p), sim: 0, r: {}, el: 0, fim: 0, u: t};
@@ -1114,7 +1198,7 @@ function refazer(X){
 function cdLista(){
   const h = S._h || {}, t = now(), R = {hoje: [], ag: [], out: 0, prox: 0, P: {}};
   const sim = new Set(Object.values(S._f || {}).filter(f=>f && !f.del && f.sim && !f.fim && f.ids).flatMap(f=>f.ids));   /* simulado em andamento: não antecipa */
-  ORDER.forEach(i=>{ const c = cdDe(h[id(i)]); if (!c) return; if (c.out) { R.out++; return; }
+  ORDER.forEach(i=>{ const c = cdDe(h[id(i)]); if (!c) return; if (c.out || (c.s >= CDOM && c.d > t)) { R.out++; return; }
     const v = c.d <= t && !sim.has(id(i)), p = PP(Q[i]), X = R.P[p] || (R.P[p] = {p, n: 0, h: 0}); X.n++;
     if (v) { X.h++; R.hoje.push([i, c]); } else { R.ag.push([i, c]); if (c.d > t && (!R.prox || c.d < R.prox)) R.prox = c.d; } });
   return R;
@@ -1156,16 +1240,28 @@ function openDes(topo){
     const T = rvTemas(D);
     if (!T.length) return s;
     const X = T[RVX % T.length];
-    return s + `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${RVN} questões · ${tea ? vale(X.p) + acerto(X) : `${X.pc}% de acerto no tema`}</span></div><div class="ds-b">${T.length > 1 ? `<button class="btn" type="button" data-troca="">Trocar tema</button>` : ""}<button class="btn${H1.length ? "" : " primary"}" type="button" data-novo="${X.p}">${H1.length ? "Fazer mais uma" : "Começar"}</button></div></div>`;
+    return s + `<div class="ds-rv"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${RVN} questões · ${X.pc}% de acerto no tema</span></div><div class="ds-b">${T.length > 1 ? `<button class="btn" type="button" data-troca="">Trocar tema</button>` : ""}<button class="btn${H1.length ? "" : " primary"}" type="button" data-novo="${X.p}">${H1.length ? "Fazer mais uma" : "Começar"}</button></div></div>`;
   };
-  const caderno = () => {
+  const caderno = dentro => {   /* dentro: no Plano de hoje (sem moldura nem botão principal) */
     const C = cdLista(), n = C.hoje.length, tot = n + C.ag.length, ab = cdAberto();
     if (!tot && !C.out) return `<div class="empty">Nenhuma questão no caderno.</div>`;
-    const bt = [10, 20].filter((v,k)=>k ? n > 10 : n).map((v,k)=>`<button class="btn${k || ab ? "" : " primary"}" type="button" data-cd="${v}">Revisar ${Math.min(v, n)}</button>`).join("");
+    const bt = [10, 20].filter((v,k)=>k ? n > 10 : n).map((v,k)=>`<button class="btn${k || ab || dentro ? "" : " primary"}" type="button" data-cd="${v}">Revisar ${Math.min(v, n)}</button>`).join("");
     const L = Object.values(C.P).sort((a,b)=>b.h-a.h || b.n-a.n || a.p-b.p);
-    return `<div class="ds-rv${n ? "" : " feita"}"><div class="ds-t"><div class="cd-n"><span><b>${n}</b>para hoje</span><span><b>${C.ag.length}</b>agendadas</span><span><b>${C.out}</b>${C.out === 1 ? "dominada" : "dominadas"}</span></div>${!n && C.prox ? `<span>Próxima em ${dm(new Date(C.prox*1000))}</span>` : ""}</div>
-      <div class="ds-b">${ab ? `<button class="btn primary" type="button" data-rv="${ab[0]}">Continuar (${rvFeitas(ab[1])}/${fIdx(ab[1]).length})</button>` : ""}${bt}${tot ? `<button class="btn" type="button" data-cdl="1">Ver na lista</button>` : ""}</div>
+    return `<div class="${dentro ? "pl-cd" : "ds-rv" + (n ? "" : " feita")}"><div class="ds-t"><div class="cd-n"><span><b>${n}</b>para hoje</span><span><b>${C.ag.length}</b>agendadas</span><span><b>${C.out}</b>${C.out === 1 ? "dominada" : "dominadas"}</span></div>${!n && C.prox ? `<span>Próxima em ${dm(new Date(C.prox*1000))}</span>` : ""}</div>
+      <div class="ds-b">${ab ? `<button class="btn${dentro ? "" : " primary"}" type="button" data-rv="${ab[0]}">Continuar (${rvFeitas(ab[1])}/${fIdx(ab[1]).length})</button>` : ""}${bt}${tot ? `<button class="btn" type="button" data-cdl="1">Ver na lista</button>` : ""}</div>
       ${L.length > 1 ? `<details class="cd-p"><summary>Por ${AC === "dor" ? "tema" : "ponto"} · para hoje/total</summary>${L.map(X=>`<div class="cd-l"><span>${escH(ptShort(X.p))}</span><span class="ds-n">${X.h}/${X.n}</span>${X.h ? `<button class="btn" type="button" data-cd="20" data-cdp="${X.p}">Revisar ${Math.min(20, X.h)}</button>` : "<i></i>"}</div>`).join("")}</details>` : ""}</div>`;
+  };
+  /* Plano de hoje: caderno e blocos do ciclo; embaixo, os próximos pontos e o caderno inteiro */
+  let PL = null; const AT = tea ? atencao(E.P, D) : null;
+  const planoH = () => {
+    PL = plano(); const C = cic(), nd = Object.keys(C.d).length, nt = C.q.length, at = AT.t, cd = PL.C, tot = cd.hoje.length + cd.ag.length + cd.out;
+    const tag = p => at.includes(p) ? ` <span class="pl-tag">atenção</span>` : "", info = x => x.cd ? (x.ok ? (x.fe ? `${x.fe} feitas hoje` : "nenhuma para hoje") : x.k ? `${rvFeitas(x.f)} de ${fIdx(x.f).length} respondidas` : `${x.n} ${x.n === 1 ? "questão" : "questões"}`)
+      : x.ok ? (()=>{ const I = fIdx(x.f); return `${I.filter(i=>((x.f.r||{})[id(i)]||{}).pick === Q[i].a).length} de ${I.length} certas`; })() : x.k ? `${rvFeitas(x.f)} de ${fIdx(x.f).length} respondidas` : `${RVN} questões · ${vale(x.p)}${acerto(D.P[x.p])}`;
+    return `<div class="pl-c"><div class="pl-v"><span>Volta ${C.v} do ciclo</span><div class="perf-bar"><i style="width:${pc(nd, nt)}%"></i></div><span>${nd} de ${nt} blocos</span></div>
+      ${PL.L.map((x,j)=>`<div class="pl-l${x.ok ? " ok" : ""}"><div class="ds-t"><b>${x.ok ? "✓ " : ""}${escH(x.nome)}${x.cd || x.ok ? "" : tag(x.p)}</b><span>${info(x)}</span></div><div class="ds-b">${x.ok ? (x.k ? `<button class="btn" type="button" data-rv="${x.k}">Ver</button>` : "") : `${x.pos != null ? `<button class="btn ghost" type="button" data-adia="${x.pos}">Deixar para depois</button>` : ""}<button class="btn${x === PL.prox ? " primary" : ""}" type="button" data-pl="${j}">${planoBt(x)}</button>`}</div></div>`).join("")}
+      ${PL.fim && PL.prox.mais ? `<div class="pl-l"><div class="ds-t"><b>${escH(PL.prox.nome)}${tag(PL.prox.p)}</b><span>${vale(PL.prox.p)}${acerto(D.P[PL.prox.p])}</span></div><div class="ds-b"><button class="btn" type="button" data-pl="-1">Fazer mais um bloco</button></div></div>` : ""}
+      ${PL.liv.length ? `<details class="cd-p" id="pl-pr"><summary>Próximos pontos</summary>${PL.liv.slice(0, 10).map(i=>`<div class="cd-l"><span>${escH(ptShort(C.q[i]))}${tag(C.q[i])}</span><span class="ds-n">${D.P[C.q[i]].n >= MINR ? D.P[C.q[i]].pc + "%" : "—"}</span><button class="btn" type="button" data-pos="${i}">Fazer já</button></div>`).join("")}</details>` : ""}
+      ${tot ? `<details class="cd-p" id="pl-cd"><summary>Caderno de erros completo · ${cd.hoje.length} para hoje</summary>${caderno(true)}</details>` : ""}</div>`;
   };
   /* prova de 100 questões: acertaria, erraria e sem dados */
   const barra = (...L) => L.map((v,k)=>v > .005 ? `<i class="ts-${"aes"[k]}" style="flex:${v.toFixed(3)} 0 0"></i>` : "").join("");
@@ -1178,8 +1274,10 @@ function openDes(topo){
       ${s <= 25 ? `<p class="ts-nt">Nota estimada: <b>${Math.round(E.nota)}</b> (entre ${Math.max(0, Math.round(E.nota - sd))} e ${Math.min(100, Math.round(E.nota + sd))})</p>` : ""}
       <div class="ts-sim"><span>Simulado na proporção da prova${ul.length ? `<small>${ul.map(([k,f])=>`${dm(new Date(f.t*1000))}: ${nota(f)}%`).join(" · ")}</small>` : ""}</span><div class="ds-b">${ab ? `<button class="btn" type="button" data-rv="${ab[0]}">Continuar o aberto</button>` : ""}<button class="btn" type="button" data-sim="50">50 questões</button><button class="btn" type="button" data-sim="100">100 questões</button></div></div></div>`;
   };
-  const ganhar = () => Object.values(D.P).filter(X=>E.P[X.p]).sort((a,b)=>E.P[b.p].g-E.P[a.p].g).slice(0, 5).map(X=>{ const Y = E.P[X.p];
-    return `<div class="ds-at"><div class="ts-v"><b>~${n1(Y.w)}</b><span>na prova</span></div><div class="ds-t"><b>${escH(ptShort(X.p))}</b><div class="ts-bar ts-mb" style="width:${Math.round(100*Y.w/Math.max(...Object.values(PESO)))}%">${barra(Y.a, Y.e, Y.s)}</div><span>${acerto(X)}</span>${erros(X)}</div><div class="ds-b"><button class="btn" type="button" data-novo="${X.p}">Treinar 10</button>${bRe(X)}${bRz(X)}</div></div>`; }).join("");
+  const nbl = p => { const n = cicPend().filter(i=>cic().q[i] === p).length; return n ? `${n} ${n === 1 ? "bloco" : "blocos"} a fazer nesta volta` : "blocos desta volta feitos"; };
+  const fracos = () => AT.f.length ? `<div class="pl-c pl-f"><div class="ds-lab">Menor acerto</div>${AT.f.map(p=>D.P[p]).map(X=>`<div class="pl-l"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${acerto(X)} · ${nbl(X.p)}</span>${erros(X)}</div><div class="ds-b"><button class="btn" type="button" data-novo="${X.p}">Treinar 10</button>${bRe(X)}${bRz(X)}</div></div>`).join("")}</div>` : "";
+  const ganhar = () => AT.g.map(p=>D.P[p]).map(X=>{ const Y = E.P[X.p];
+    return `<div class="ds-at"><div class="ts-v"><b>~${n1(Y.w)}</b><span>na prova</span></div><div class="ds-t"><b>${escH(ptShort(X.p))}</b><div class="ts-bar ts-mb" style="width:${Math.round(100*Y.w/Math.max(...Object.values(PESO)))}%">${barra(Y.a, Y.e, Y.s)}</div><span>${acerto(X)} · ${nbl(X.p)}</span>${erros(X)}</div><div class="ds-b"><button class="btn" type="button" data-novo="${X.p}">Treinar 10</button>${bRe(X)}${bRz(X)}</div></div>`; }).join("");
   /* evolução: quantas das 100 acertaria no fim de cada semana + questões novas da semana */
   const evolucao = () => {
     const ws = Object.keys(D.wk).map(Number).sort((a,b)=>a-b); if (!ws.length) return "";
@@ -1210,10 +1308,9 @@ function openDes(topo){
   if (tea) h += `<h3 class="hist-h">Prova do TSA</h3><div id="ts-box">${painel()}</div>`;
   if (!D.n && !tea) h += `<div class="empty">Nenhuma resposta ainda.</div>`;
   else {
-    h += `<h3 class="hist-h">Revisão do dia</h3><div id="ds-rv">${revisao()}</div>`;
-    h += `<h3 class="hist-h">Caderno de erros</h3><div id="ds-cd">${caderno()}</div>`;
-    if (tea) h += `<h3 class="hist-h">Onde ganhar mais questões</h3>` + ganhar();
-    else h += `<h3 class="hist-h">Precisa de atenção</h3>` + (att.length ? att.map(X=>`<div class="ds-at"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${X.pc}% de acerto · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"} em ${X.n}</span>${erros(X)}</div><div class="ds-b">${bRe(X)}${bRz(X)}</div></div>`).join("")
+    if (tea) h += `<h3 class="hist-h">Plano de hoje</h3><div id="ds-pl">${planoH()}</div><h3 class="hist-h" id="ds-aten">Pontos que merecem mais atenção</h3>` + ganhar() + fracos();
+    else h += `<h3 class="hist-h">Revisão do dia</h3><div id="ds-rv">${revisao()}</div><h3 class="hist-h">Caderno de erros</h3><div id="ds-cd">${caderno()}</div>` +
+       `<h3 class="hist-h">Precisa de atenção</h3>` + (att.length ? att.map(X=>`<div class="ds-at"><div class="ds-t"><b>${escH(ptShort(X.p))}</b><span>${X.pc}% de acerto · ${X.bad.length} ${X.bad.length === 1 ? "errada" : "erradas"} em ${X.n}</span>${erros(X)}</div><div class="ds-b">${bRe(X)}${bRz(X)}</div></div>`).join("")
       : `<p class="perf-note">${Object.values(D.P).some(X=>X.n >= MINR) ? `Nenhum ${AC === "dor" ? "tema" : "ponto"} abaixo de 80%.` : `Ainda não há ${AC === "dor" ? "tema" : "ponto"} com 10 respostas.`}</p>`);
     h += `<h3 class="hist-h">Meu progresso</h3><div class="ds-pg"><div><div class="ds-lab">Quanto do banco já fiz</div>${Object.keys(D.me).filter(m=>m !== "—").sort().map(m=>{ const M = D.me[m], p = pc(M.r, M.n); return `<div class="ds-cv"><span>${m}</span><div class="perf-bar"><i style="width:${p}%"></i></div><span>${p}% · ${M.r}/${M.n}</span></div>`; }).join("")}
       <div class="ds-er"><span><b>${D.fix}</b> ${D.fix === 1 ? "errada corrigida" : "erradas corrigidas"}</span><span><b>${D.bad}</b> para refazer</span></div>${tea ? ritmo() : ""}</div><div>${tea ? evolucao() : semanas()}</div></div>`;
@@ -1228,6 +1325,9 @@ function openDes(topo){
       n.addEventListener("blur", fim); n.addEventListener("keydown", ev=>{ if (ev.key === "Enter") { ev.preventDefault(); fim(); } }); return; }
     if (b = c("[data-sim]")) { close(); tsaSim(+b.dataset.sim); return; }
     if (b = c("[data-troca]")) { const k = b.dataset.troca; if (k) { FL()[k] = {del: 1, u: now()}; save(); } RVX++; o.querySelector("#ds-rv").innerHTML = revisao(); const n = o.querySelector("[data-troca]"); if (n) n.focus(); return; }
+    if (b = c("[data-pl]")) { const x = +b.dataset.pl < 0 ? PL.prox : PL.L[+b.dataset.pl]; close(); planoVai(x); return; }
+    if (b = c("[data-pos]")) { const i = +b.dataset.pos; close(); rvCria(D.P[cic().q[i]], i); return; }
+    if (b = c("[data-adia]")) { if (!S._cic) S._cic = cic(); (S._cic.s || (S._cic.s = {}))[+b.dataset.adia] = now(); S._cic.u = now(); save(); o.querySelector("#ds-pl").innerHTML = planoH(); paintDes(); const n = o.querySelector("[data-pl]"); if (n) n.focus(); return; }
     if (b = c("[data-novo]")) { close(); rvCria(D.P[+b.dataset.novo]); return; }
     if (b = c("[data-rv]")) { close(); openSess(b.dataset.rv); return; }
     if (b = c("[data-cd]")) { close(); cdCria(+b.dataset.cd, +b.dataset.cdp || 0); return; }
@@ -1241,10 +1341,12 @@ function openDes(topo){
   document.body.appendChild(o); document.body.classList.add("noscroll"); o.querySelector("#perf-x").focus();
 }
 document.getElementById("perf-btn").addEventListener("click", ()=>{ DESP = null; openDes(); });
-/* ponto no botão Desempenho enquanto a revisão do dia não foi terminada */
+/* ponto no botão Desempenho enquanto o plano de hoje (no R+ Dor, a revisão do dia) não foi terminado; faixa do plano na tela principal */
 function paintDes(){
-  const b = document.getElementById("perf-btn"), H1 = rvHoje(), tem = S._h && Object.keys(S._h).length, pend = tem && ORDER.some(i=>S._h[id(i)]) && !H1.some(([k,f])=>rvFeitas(f) >= fIdx(f).length);
-  b.innerHTML = "Desempenho" + (pend ? `<span class="dot" title="Revisão do dia pendente"></span>` : "");
+  cicSync();
+  const b = document.getElementById("perf-btn"), tea = AC === "tea", tem = S._h && Object.keys(S._h).length && ORDER.some(i=>S._h[id(i)]), P = tea ? plano() : null, pend = tem && (tea ? !P.fim : !rvHoje().some(([k,f])=>rvFeitas(f) >= fIdx(f).length));
+  paintPlano(P);
+  b.innerHTML = "Desempenho" + (pend ? `<span class="dot" title="${tea ? "Plano de hoje" : "Revisão do dia"} pendente"></span>` : "");
 }
 
 /* ---------- Reportar erro ----------
@@ -1373,7 +1475,7 @@ let armed = false;
 document.getElementById("btn-reset").addEventListener("click", ()=>{
   const m = document.getElementById("reset-confirm");
   if (!armed) { armed = true; m.hidden = false; m.textContent = "Toque de novo para confirmar. O histórico do Desempenho fica guardado" + (AC === "dor" ? ", e as questões que também são do TEA/TSA não mudam." : "."); setTimeout(()=>{ armed=false; m.hidden=true; }, 4000); return; }
-  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (IDX[k] != null && !apaga(IDX[k])) keep[k] = S[k]; else if (S[k] && S[k].m) keep[k] = {m:1}; }); const ol = AC === "dor" ? "_last" : "_lastd"; if (S[ol]) keep[ol] = S[ol]; if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; if (S._f) keep._f = S._f; if (S._nv) keep._nv = S._nv; if (S._tsa) keep._tsa = S._tsa; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
+  armed = false; m.hidden = true; const keep = {}; Object.keys(S).forEach(k=>{ if (IDX[k] != null && !apaga(IDX[k])) keep[k] = S[k]; else if (S[k] && S[k].m) keep[k] = {m:1}; }); const ol = AC === "dor" ? "_last" : "_lastd"; if (S[ol]) keep[ol] = S[ol]; if (S._rz) keep._rz = S._rz; if (S._h) keep._h = S._h; if (S._f) keep._f = S._f; if (S._nv) keep._nv = S._nv; if (S._tsa) keep._tsa = S._tsa; if (S._cic) keep._cic = S._cic; keep._hs = 1; S = keep; save(); page = 0; renderList(true);
 });
 
 let armedF = false;
@@ -1462,7 +1564,7 @@ function fRes(f){
 function openAnalise(){
   const f = AF(); if (!f) return;
   const R = fRes(f), n = R.length, ok = R.filter(x=>x.v===1).length, bad = R.filter(x=>x.v===-1).length, nb = n - ok - bad;
-  const fim = !!f.sim, big = fim ? pc(ok, n) : pc(ok, ok + bad);
+  const fim = !!f.sim, big = fim ? pc(ok, n) : pc(ok, ok + bad), PL = AC === "tea" && /^(rv|cd)\d/.test(ACT) && completo(f) ? plano() : null, px = PL && PL.prox;
   const bar = (r, k) => { if (!r) return `<div class="perf-bar"></div><div class="perf-pct">—</div>`; const p = Math.round(100*k/r);
     return `<div class="perf-bar ${p<50?"low":p<70?"mid":""}"><i style="width:${p}%"></i></div><div class="perf-pct">${p}% (${k}/${r})</div>`; };
   const grp = (key, lab) => { const g = {}; R.forEach(x=>{ const G = g[x[key]] || (g[x[key]] = {n:0, r:0, ok:0}); G.n++; if (x.v) G.r++; if (x.v===1) G.ok++; });
@@ -1471,16 +1573,17 @@ function openAnalise(){
   const tiles = [[ok, "certas"], [bad, "erradas"], [nb, fim ? "em branco" : "não respondidas"]];
   if (fim) tiles.push([fmtT(f.el), n ? fmtT((f.el||0)/n) + " por questão" : "tempo"]); else tiles.push([n, "questões"]);
   let h = `<div class="in"><div class="perf-h"><h2>${escH(f.n)}</h2><button class="btn" id="perf-x" type="button">Fechar ✕</button></div>
-    <div class="an-big">${big == null ? "—" : big + "%"}</div>
+    <div class="an-big">${big == null ? "—" : big + "%"}</div>${PL && PL.fim ? `<p class="pl-fim">✓ Plano de hoje feito</p>` : ""}
     <div class="hist-tiles">${tiles.map(t=>`<div><b>${t[0]}</b><span>${t[1]}</span></div>`).join("")}</div>
     <h3 class="hist-h">${AC === "dor" ? "Por tema" : "Por ponto"}</h3><div class="perf-me">${grp("p", p=>escH(pFull(+p)))}</div>
     <h3 class="hist-h">Por dificuldade</h3><div class="perf-me">${grp("d", d=>LV[d])}</div>
-    <div class="an-act">${bad + (fim ? nb : 0) ? `<button class="btn primary" type="button" data-an="bad">Revisar erradas (${bad + (fim ? nb : 0)})</button>` : ""}<button class="btn" type="button" data-an="all">Ver questões</button></div></div>`;
+    <div class="an-act">${px ? `<button class="btn primary" type="button" data-an="px">${px.k ? "Continuar" : px.mais ? "Mais um bloco" : "Próximo"}: ${escH(px.nome)}</button>` : ""}${bad + (fim ? nb : 0) ? `<button class="btn${px ? "" : " primary"}" type="button" data-an="bad">Revisar erradas (${bad + (fim ? nb : 0)})</button>` : ""}<button class="btn" type="button" data-an="all">Ver questões</button></div></div>`;
   const o = document.createElement("div"); o.className = "perf"; o.setAttribute("role","dialog"); o.setAttribute("aria-label","Análise"); o.innerHTML = h;
   const close = () => { o.remove(); document.body.classList.remove("noscroll"); };
   o.addEventListener("click", e=>{
     if (e.target.closest("#perf-x")) { close(); return; }
     const a = e.target.closest("[data-an]"); if (!a) return;
+    if (a.dataset.an === "px") { close(); planoVai(px); return; }
     SBAD = a.dataset.an === "bad"; page = 0; close(); renderList(true);
   });
   document.querySelectorAll(".perf").forEach(x=>x.remove());
@@ -2344,6 +2447,12 @@ function junta(local, remote){
     if (k === "_hs") { out._hs = 1; return; }
     if (k === "_nv") { out._nv = Math.max(+local._nv || 0, +(remote||{})._nv || 0); return; }   /* notificações vistas: vale a mais recente */
     if (k === "_tsa") { const R = (remote||{})._tsa; if (!R || +(local._tsa||{}).u > +R.u) out._tsa = local._tsa; return; }   /* data da prova do TSA: vale a marcada por último */
+    if (k === "_cic") {   /* ciclo de estudo: na mesma volta, soma os blocos feitos nos dois lados; em voltas diferentes, vale a mais adiantada */
+      const L = local._cic, R = (remote||{})._cic, n = x => Object.keys(x.d || {}).length;
+      if (!R || !L) out._cic = L || R;
+      else if (L.v === R.v && L.t === R.t) out._cic = Object.assign({}, R, {d: Object.assign({}, R.d, L.d), s: Object.assign({}, R.s, L.s), u: Math.max(+L.u || 0, +R.u || 0)});
+      else if (L.v !== R.v ? L.v > R.v : n(L) !== n(R) ? n(L) > n(R) : L.t < R.t) out._cic = L;
+      return; }
     if (k === "_f") {   /* filtros criados: junta os dois lados; em cada filtro vale a versão mudada por último (u) */
       const o = Object.assign({}, (remote||{})._f || {});
       Object.entries(local._f || {}).forEach(([id, v]) => { if (!o[id] || (v && +v.u > +o[id].u)) o[id] = v; });
