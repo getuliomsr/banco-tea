@@ -12,16 +12,46 @@
 <script src="config.js"></script>
 <style>
 body.locked .wrap{display:none}
-.gate{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px 0}
-.gate[hidden]{display:none}
+body.locked{margin-block:0;padding-block:0}
+.gate{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px 0}
+.gate[hidden],.gate [hidden]{display:none}
+/* saída: a tela de entrada fica por cima do app já montado e some aos poucos */
+.gate.sai{position:fixed;inset:0;z-index:90;min-height:0;padding:24px calc(8px + max(16px,env(safe-area-inset-right,0px))) 24px calc(8px + max(16px,env(safe-area-inset-left,0px)));background:var(--bg);pointer-events:none;transition:opacity .2s ease-out .1s}
+.gate.sai>*{transition:opacity .12s ease-out}
+.gate.fim,.gate.fim>*{opacity:0}
+.gate.fim .splash{animation:none}
 .lcard{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:28px 24px;display:flex;flex-direction:column;gap:14px}
 .lcard h1{margin:2px 0 4px}
 .lcard label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
 .lcard input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
 .lcard input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-.lcard .btn{justify-content:center;padding:11px 14px;font-size:15px}
+.lcard .btn{justify-content:center;padding:11px 14px;font-size:15px;border-radius:9px}
+#lform h1{margin-bottom:14px}
+#lform .fld{display:flex;flex-direction:column;gap:6px}
+#lform input{width:100%;height:48px}
+#lbtn{height:48px;margin-top:4px;position:relative;overflow:hidden}
+#lform .lerr:empty{display:none}
+.pwf{position:relative}
+.pwf input{padding-right:50px}
+.eye{position:absolute;right:2px;top:2px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;padding:0}
+.eye:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.eye svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.eye[aria-pressed="false"] .risco{display:none}
+/* entrando: o cartão fica onde está; só o botão muda e uma linha fina corre na base dele */
+#lform .fld{transition:opacity .2s}
+#lform.busy .fld{opacity:.45;pointer-events:none}
+#lform.busy #lbtn{opacity:1}
+#lform.busy #lbtn::after,.barra::after{content:"";position:absolute;left:0;bottom:0;width:40%;height:100%;background:currentColor;border-radius:2px;animation:corre 1.1s ease-in-out infinite}
+#lform.busy #lbtn::after{height:3px;opacity:.75}
+@keyframes corre{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 .lerr{min-height:1.4em;margin:0;color:var(--bad);font-size:14px}
-.splash{color:var(--muted);font-size:15px}
+/* quem já está com a sessão aberta vê só o nome e a linha; só aparecem se demorar mais que um instante */
+.splash{display:flex;flex-direction:column;align-items:center;gap:18px;max-width:360px;text-align:center;color:var(--muted);font-size:15px;animation:surge .25s ease-out .25s both}
+.splash b{font-family:var(--f-text);font-weight:600;font-size:22px;line-height:1.2;color:var(--ink);text-wrap:balance}
+.splash p{margin:0}
+.barra{position:relative;width:120px;height:3px;border-radius:2px;overflow:hidden;background:var(--line);color:var(--accent)}
+@keyframes surge{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.gate.sai,.gate.sai>*,#lform .fld{transition:none}#lform.busy #lbtn::after,.barra::after{animation-duration:3s}}
 .acct{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:2px 0 0;font-size:13px;color:var(--muted)}
 .acct .who{color:var(--ink);font-weight:500}
 .acct .sync.err{color:var(--bad)}
@@ -2275,12 +2305,12 @@ window.goTo = goTo; window.closeFull = closeFull; window.Qn = () => Q.length;
   <form class="lcard" id="lform" hidden>
     <div class="eyebrow">Estudo para TEA/TSA</div>
     <h1>Banco de Questões em Anestesiologia</h1>
-    <label>Usuário<input id="lu" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
-    <label>Senha<input id="lp" name="password" type="password" autocomplete="current-password" required></label>
+    <div class="fld"><label for="lu">Usuário</label><input id="lu" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
+    <div class="fld"><label for="lp">Senha</label><div class="pwf"><input id="lp" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button class="eye" id="leye" type="button" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/><path class="risco" d="M4 4l16 16"/></svg></button></div></div>
     <button class="btn primary" type="submit" id="lbtn">Entrar</button>
     <p class="lerr" id="lerr" role="alert"></p>
   </form>
-  <div class="splash" id="splash">Carregando…</div>
+  <div class="splash" id="splash" role="status"><b>Banco de Questões em Anestesiologia</b><div class="barra" id="sbarra" role="img" aria-label="Carregando"></div><p id="smsg" hidden></p><button class="btn" id="sde" type="button" hidden>Tentar de novo</button></div>
 </div>
 <script>
 (function(){
@@ -2488,7 +2518,7 @@ function makeSync(uid){
     finally { S.busy = false; }
   };
   S.pull = async () => {
-    if (S.dirty || S.busy) return;
+    if (S.dirty || S.busy || !S.apply) return;   // sem S.apply o app ainda está abrindo: não há onde aplicar o que vier da conta
     try {
       const r = await API.getProg(uid);
       if (r && r.atualizado !== S.known && !S.dirty) { S.known = r.atualizado; meta.base = r.atualizado; meta.dirty = false; putMeta(); if (S.apply) S.apply(r.estado || {}); }
@@ -2539,26 +2569,30 @@ function makeReportes(u, autor){
 }
 
 /* ---------- entrada ---------- */
+function verSenha(on){ $("#lp").type = on ? "text" : "password"; const b = $("#leye"); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? "Esconder senha" : "Mostrar senha"); }
+$("#leye").onclick = () => { verSenha($("#lp").type === "password"); $("#lp").focus(); };
+$("#sde").onclick = () => location.reload();
+function entrando(on){ $("#lform").classList.toggle("busy", on); const b = $("#lbtn"); b.disabled = on; b.textContent = on ? "Entrando…" : "Entrar"; }
+/* mensagem de falha no lugar da linha de carregamento */
+function falha(msg){ $("#lform").hidden = true; $("#splash").hidden = false; $("#sbarra").hidden = true; $("#smsg").textContent = msg; $("#smsg").hidden = false; $("#sde").hidden = false; }
 function showLogin(msg){
-  $("#splash").hidden = true; $("#lform").hidden = false; $("#lerr").textContent = msg || "";
+  $("#splash").hidden = true; $("#lform").hidden = false; entrando(false); $("#lerr").textContent = msg || "";
   setTimeout(() => $("#lu").focus(), 50);
 }
 async function enter(u){
   if (window.__BANCO_ENTROU) return; window.__BANCO_ENTROU = true;  /* evita carregar o banco duas vezes */
-  $("#lform").hidden = true; $("#splash").hidden = false; $("#splash").textContent = "Carregando questões…";
+  /* quem acabou de digitar a senha continua vendo o cartão (botão "Entrando…"); quem já tinha sessão vê o nome e a linha */
+  const key = "banco-tea-v3-" + u.id, sync = makeSync(u.id);
   let Q;
   try {
-    [Q, URLS] = await Promise.all([lerQuestoes(), API.text("imagens.json").then(t => API.sign(JSON.parse(t)))]);
+    [Q, URLS] = await Promise.all([lerQuestoes(), API.text("imagens.json").then(t => API.sign(JSON.parse(t))), sync.init(key)]);   // tudo ao mesmo tempo
     Q.forEach(q => { if (q.img && URLS[q.img]) q.img = URLS[q.img]; });
   } catch(e) {
     console.error(e);
-    $("#splash").textContent = "Não foi possível carregar as questões. Verifique a conexão e recarregue a página.";
+    falha("Não foi possível carregar as questões. Verifique a conexão.");
     return;
   }
-  const key = "banco-tea-v3-" + u.id;
-  const sync = makeSync(u.id);
-  await sync.init(key);
-  $("#gate").hidden = true; document.body.classList.remove("locked");
+  const gate = $("#gate"); gate.classList.add("sai"); document.body.classList.remove("locked");
   const user = (u.email || "").split("@")[0];
   const acct = $("#acct");
   acct.innerHTML = `<span class="who"></span><span class="sync"></span><button class="lnk" type="button" id="senha">Trocar senha</button><button class="lnk" type="button" id="sair">Sair</button>`;
@@ -2570,7 +2604,8 @@ async function enter(u){
   /* aba Admin: só aparece no login getulio. Quem protege os dados é o servidor (função admin_painel recusa os outros). */
   if (user === "getulio" && API.admin) window.APP.admin = () => API.admin().then(rows => rows.map(r => Object.assign({}, r, {apelido: NOMES[r.nome] || nice(r.nome)})));
   else delete window.APP.admin;
-  BOOT(Q, u.id, sync);
+  try { BOOT(Q, u.id, sync); }
+  finally { requestAnimationFrame(() => requestAnimationFrame(() => { gate.classList.add("fim"); setTimeout(() => { gate.hidden = true; $("#lp").value = ""; }, 320); })); }
 }
 
 /* ---------- trocar senha ---------- */
@@ -2607,15 +2642,15 @@ function trocarSenha(user){
 
 $("#lform").addEventListener("submit", async e => {
   e.preventDefault();
-  const b = $("#lbtn"); b.disabled = true; $("#lerr").textContent = "";
+  if ($("#lbtn").disabled) return;
+  entrando(true); verSenha(false); $("#lerr").textContent = "";
   try { const u = await API.signIn($("#lu").value, $("#lp").value); await enter(u); }
   catch(err) { showLogin(/invalid|credentials/i.test(err.message || "") ? "Usuário ou senha incorretos." : "Não foi possível entrar agora. Verifique a conexão."); }
-  finally { b.disabled = false; }
 });
 
 (async function main(){
   try { API = CFG.mock ? mockAPI() : await supabaseAPI(); }
-  catch(e) { $("#splash").textContent = e.message === "config" ? "Falta configurar o arquivo config.js (endereço e chave do Supabase)." : "Não foi possível carregar o sistema de login. Verifique a conexão."; return; }
+  catch(e) { falha(e.message === "config" ? "Falta configurar o arquivo config.js (endereço e chave do Supabase)." : "Não foi possível carregar o sistema de login. Verifique a conexão."); return; }
   let u = null; try { u = await API.session(); } catch(e) {}
   if (u) enter(u); else showLogin();
 })();
