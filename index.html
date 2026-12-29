@@ -563,7 +563,7 @@ a.bib-cap:hover .t{color:var(--accent)}
       <button class="chip" data-g="st" data-v="bad" id="fs-bad">Erradas</button>
       <button class="chip" data-g="st" data-v="ok" id="fs-ok">Certas</button>
       <button class="chip" data-g="st" data-v="img" id="fs-img">Com imagem</button>
-      <button class="chip" data-g="st" data-v="mk" id="fs-mk">★ Só marcadas</button>
+      <button class="chip" data-g="mk" data-v="1" id="fs-mk">★ Marcadas</button>
     </div>
     <div class="frow" role="group" aria-label="Ordem"><span class="flabel">Ordem</span>
       <button class="chip" data-g="ord" data-v="prog" id="fo-prog">Do programa</button>
@@ -623,13 +623,14 @@ function ordena(){ ORDER = TODAS.filter(i=>inA(Q[i])); if (AC === "dor") ORDER.s
 ordena();
 let POS = {};
 const A0 = () => AC === "dor" ? DAREA : "all";
-const F0 = () => ({area:A0(), sub:"all", lvl:"all", st:"all", og:"all", tr:null});   /* tr = treino {n: nome, ids: [pNNN…]} aberto pelas Notificações */
+const F0 = () => ({area:A0(), sub:"all", lvl:"all", st:"all", mk:false, og:"all", tr:null});   /* mk = só marcadas (★), soma com a situação; tr = treino {n: nome, ids: [pNNN…]} aberto pelas Notificações */
 let S = {}, F = Object.assign(F0(), {ord:"prog", seed:1}), page = 0;
 try { S = JSON.parse(localStorage.getItem(KEY) || "null") || null; } catch(e) { S = null; }
 if (!S) { S = {}; try { const o = JSON.parse(localStorage.getItem(OLD) || "null"); if (o) { Object.keys(o).forEach(k=>{ if (/^\d+$/.test(k)) S["p"+String(+k+1).padStart(3,"0")] = o[k]; }); } } catch(e) {} }
 try { const f = JSON.parse(localStorage.getItem(KEY + "-f") || "null"); if (f) F = Object.assign(F, f); } catch(e) {}
 if (F.sub !== "all" && !Array.isArray(F.sub)) F.sub = F.sub ? [F.sub] : "all";
 if ((F.area === DAREA) !== (AC === "dor")) { F.area = A0(); F.sub = "all"; }
+if (F.st === "mk") { F.st = "all"; F.mk = true; }   /* filtro guardado antes de 29/12, quando ★ era uma situação */
 F.og = "all";   /* filtro por origem retirado (04/12) */
 try { const pp = +localStorage.getItem(KEY + "-pp"); if ([10,20,50,100].includes(pp)) PAGE = pp; } catch(e) {}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} SYNC.push(S); }
@@ -712,8 +713,8 @@ function filtered(){
     }
     if (F.lvl !== "all" && String(q.d) !== F.lvl) return false;
     if (!ogMatch(q)) return false;
+    if (F.mk && !marked(i)) return false;
     if (F.st === "img") return !!q.img;
-    if (F.st === "mk") return marked(i);
     if (F.st !== "all") { const s = status(i); if (F.st === "open" ? (s === "ok" || s === "bad") : s !== F.st) return false; }
     return true;
   });
@@ -744,13 +745,13 @@ function renderFilters(){
   }
   document.getElementById("fo-prog").textContent = AC === "dor" ? "Por tema" : "Do programa";
   document.getElementById("reshuf").hidden = F.ord !== "rand";
-  document.querySelectorAll(".panel .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.g==="pp" ? String(PAGE)===c.dataset.v : c.dataset.g==="sub" && F.sub!=="all" ? F.sub.includes(c.dataset.v) : F[c.dataset.g]===c.dataset.v)));
+  document.querySelectorAll(".panel .chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.g==="pp" ? String(PAGE)===c.dataset.v : c.dataset.g==="sub" && F.sub!=="all" ? F.sub.includes(c.dataset.v) : c.dataset.g==="mk" ? !!F.mk : F[c.dataset.g]===c.dataset.v && !(c.id==="fs-all" && F.mk))));
   const act = actList();
   const fsum = document.getElementById("filt-sum"); if (fsum) fsum.textContent = "· " + (act.length ? act.join(" · ") : "todas as questões");
 }
-const STL = {open:"não respondidas", bad:"erradas", ok:"certas", img:"com imagem", mk:"só marcadas"};
+const STL = {open:"não respondidas", bad:"erradas", ok:"certas", img:"com imagem"};
 function actList(){
-  return [F.area!=="all" ? (F.sub!=="all" ? F.area + " › " + subTxt(F.sub) : AC === "dor" ? "" : F.area) : "", F.lvl!=="all" ? LV[F.lvl] : "", F.st!=="all" ? STL[F.st] : "", F.og!=="all" ? OGL(F.og) : "", F.ord==="rand" ? "ordem aleatória" : "", F.tr ? "treino: " + F.tr.n : ""].filter(Boolean);
+  return [F.area!=="all" ? (F.sub!=="all" ? F.area + " › " + subTxt(F.sub) : AC === "dor" ? "" : F.area) : "", F.lvl!=="all" ? LV[F.lvl] : "", F.mk ? "marcadas" : "", F.st!=="all" ? STL[F.st] : "", F.og!=="all" ? OGL(F.og) : "", F.ord==="rand" ? "ordem aleatória" : "", F.tr ? "treino: " + F.tr.n : ""].filter(Boolean);
 }
 
 function qHTML(i){
@@ -908,12 +909,12 @@ function renderGrid(ids){
 }
 
 function updateStats(){
-  const nm = ORDER.filter(marked).length; document.getElementById("fs-mk").textContent = "★ Só marcadas" + (nm ? ` (${nm})` : "");
+  const nm = ORDER.filter(marked).length; document.getElementById("fs-mk").textContent = "★ Marcadas" + (nm ? ` (${nm})` : "");
   renderCont(); paintResetF(); renderSess(); paintDes();
 }
 
 /* Botão "Apagar respostas deste filtro": só aparece com algum filtro ativo e mostra quantas questões da lista atual já foram feitas. */
-const filterOn = () => !!F.tr || F.area!==A0() || F.sub!=="all" || F.lvl!=="all" || F.st!=="all" || F.og!=="all";
+const filterOn = () => !!F.tr || F.area!==A0() || F.sub!=="all" || F.lvl!=="all" || F.mk || F.st!=="all" || F.og!=="all";
 /* apagar respostas no R+ Dor não mexe nas questões que também são do TEA/TSA */
 const apaga = i => inA(Q[i]) && !(AC === "dor" && Q[i].pp <= 100);
 const doneInFilter = () => filtered().filter(i=>done(i) && (F.tr || apaga(i)));
@@ -967,7 +968,7 @@ document.getElementById("list").addEventListener("click", e=>{
         nx = e.target.closest(".next-open"), tg = e.target.closest(".qtag"), zi = e.target.closest(".zoomimg");
   if (zi) { openLB(zi.dataset.src); return; }
   const ro = e.target.closest(".rs-open"); if (ro) { openRS(ro.dataset.f, ro.dataset.s); return; }
-  if (tg) { const t = tg.dataset.t; setAc(areaOf(t) === DAREA ? "dor" : "tea", true); setTab("q", true); F.area = areaOf(t); F.sub = [subOf(t)]; F.st = "all"; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
+  if (tg) { const t = tg.dataset.t; setAc(areaOf(t) === DAREA ? "dor" : "tea", true); setTab("q", true); F.area = areaOf(t); F.sub = [subOf(t)]; F.st = "all"; F.mk = false; F.lvl = "all"; F.og = "all"; F.tr = null; saveF(); page = 0; renderList(true); return; }
   const un = e.target.closest(".unsee"); if (un) { const i = +un.dataset.q, s = st(i); delete s.seen; s.ns = now(); if (AF()) AF().u = now(); save(); paint(i); refreshCell(i); updateStats(); return; }
   if (nx) { const n = nextOpen(+nx.dataset.q); if (n != null) goTo(n); else if (AF() && oculto(ACT)) openAnalise(); else nx.replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"Não há mais questões não respondidas neste filtro."})); return; }
   if (o && !o.disabled && simOn()) {
@@ -996,7 +997,9 @@ document.querySelector(".panel").addEventListener("click", e=>{
   const c = e.target.closest(".chip");
   if (c && c.dataset.g === "pp") { const first = page*PAGE; PAGE = +c.dataset.v; try { localStorage.setItem(KEY + "-pp", String(PAGE)); } catch(e) {} page = Math.floor(first/PAGE); renderList(false); return; }
   if (c && c.dataset.g === "sub" && c.dataset.v !== "all") { const v = c.dataset.v, a = F.sub === "all" ? [] : F.sub.slice(), k = a.indexOf(v); if (k < 0) a.push(v); else a.splice(k, 1); F.sub = a.length ? a : "all"; if (F.ord === "rand") F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
-  if (c) { F[c.dataset.g] = c.dataset.v; if (c.dataset.g === "area") F.sub = "all"; if (F.ord === "rand" && c.dataset.g !== "ord" || c.dataset.g === "ord" && c.dataset.v === "rand") F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
+  /* ★ Marcadas liga e desliga e soma com a situação; "Todas" limpa as duas; com ★ ligada, tocar de novo na situação volta a só marcadas */
+  if (c) { const g = c.dataset.g, v = c.dataset.v; if (g === "mk") F.mk = !F.mk; else if (g === "st") { if (v === "all") F.mk = false; F.st = F.mk && F.st === v ? "all" : v; } else F[g] = v;
+    if (c.dataset.g === "area") F.sub = "all"; if (F.ord === "rand" && c.dataset.g !== "ord" || c.dataset.g === "ord" && c.dataset.v === "rand") F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
   if (e.target.closest("#btn-pdf")) { openPDF(); return; }
   if (e.target.closest("#tr-x")) { F.tr = null; saveF(); page = 0; renderList(true); return; }
   if (e.target.closest("#reshuf")) { F.seed = 1 + Math.floor(Math.random()*1e9); saveF(); page = 0; renderList(false); return; }
@@ -2162,7 +2165,7 @@ window.addEventListener("message", e=>{ const m = e.data||{}; if (m.type==="resu
 })();
 
 /* ---------- Exportar PDF ----------
-   Exporta a lista atual (qualquer filtro: área/ponto, erradas, só marcadas, treino, filtro criado) pela impressão do navegador
+   Exporta a lista atual (qualquer filtro: área/ponto, erradas, marcadas, treino, filtro criado) pela impressão do navegador
    ("Salvar como PDF"). Opções: alternativa que a pessoa marcou, gabarito comentado, gabarito abaixo de cada questão ou no final.
    Depois, se alguma questão exportada estava marcada (★), pergunta se quer desmarcá-las. Opções lembradas em KEY-pdf. */
 function pdfOpts(){ let o = null; try { o = JSON.parse(localStorage.getItem(KEY + "-pdf") || "null"); } catch(e) {} return Object.assign({mine: true, gab: true, fim: true}, o || {}); }
