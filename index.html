@@ -474,6 +474,7 @@ a.bib-cap:hover .t{color:var(--accent)}
 .nf .chip .src{margin-left:2px}
 .nf .pk{font-family:var(--f-mono);font-size:12px;margin-right:4px}
 .nf .seg .chip{padding:7px 14px}
+.nf .cks{display:flex;flex-wrap:wrap;gap:10px 22px}
 .nf .ck{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer}
 .nf .ck input{width:18px;height:18px;accent-color:var(--accent)}
 .nf .go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
@@ -1599,8 +1600,9 @@ function useMap(){
   return m;
 }
 function candidates(pts){ const c = {}; pts.forEach(p=>c[p] = []); QP.forEach((ps,i)=>ps.forEach(p=>{ if (c[p]) c[p].push(i); })); return c; }
-function buildSet(pts, N, cota){   /* cota {ponto: n}: simulado na proporção da prova; sem ela, partes iguais */
+function buildSet(pts, N, cota, soNovas){   /* cota {ponto: n}: simulado na proporção da prova; sem ela, partes iguais. soNovas: nenhuma repetida, mesmo que venham menos de N */
   const U = useMap(), key = i => U[Q[i].id] || 0, cand = candidates(pts), chosen = new Set(), out = [];
+  if (soNovas) pts.forEach(p=>cand[p] = cand[p].filter(i=>!key(i)));
   const pick = (list, n) => {
     const res = []; if (n <= 0) return res;
     const fresh = {1:[],2:[],3:[]}, old = {1:[],2:[],3:[]};
@@ -1628,7 +1630,7 @@ function fName(pts){
 }
 
 /* aba "Filtros": criar, listar, renomear, excluir */
-let NF = {me: "ME3", pts: [], n: 20, sim: false}, NFNOME = "", armedDel = null;
+let NF = {me: "ME3", pts: [], n: 20, sim: false, nv: false}, NFNOME = "", armedDel = null;
 try { NF = Object.assign(NF, JSON.parse(localStorage.getItem(KEY + "-nf") || "null") || {}); } catch(e) {}
 const keepNF = () => { try { localStorage.setItem(KEY + "-nf", JSON.stringify(NF)); } catch(e) {} };
 const mesA = () => [...new Set(Object.values(PTI).map(x=>x.me))].filter(m=>(m === DAREA) === (AC === "dor")).sort();
@@ -1641,16 +1643,18 @@ function renderFView(){
   NF.pts = NF.pts.filter(p=>PTI[p] && (p > 100) === (AC === "dor"));
   const pts = Object.keys(PTI).map(Number).filter(p=>PTI[p].me === NF.me).sort((a,b)=>a-b);
   const allOn = pts.length && pts.every(p=>NF.pts.includes(p));
-  const U = useMap(), uni = [...new Set(NF.pts.flatMap(p=>candidates([p])[p]))], fresh = uni.filter(i=>!U[Q[i].id]).length;
+  const U = useMap(), cand = candidates([...new Set(pts.concat(NF.pts))]), uni = [...new Set(NF.pts.flatMap(p=>cand[p]))], fresh = uni.filter(i=>!U[Q[i].id]).length;
+  const nvP = p => cand[p].filter(i=>!U[Q[i].id]).length, sem = NF.nv ? NF.pts.filter(p=>!nvP(p)).sort((a,b)=>a-b) : [], com = NF.pts.filter(p=>!sem.includes(p));   /* "Só questões novas": pontos sem nenhuma ficam de fora */
+  const conta = !NF.pts.length ? "" : !NF.nv ? `${uni.length} questões · ${fresh} novas` : !fresh ? "Nenhuma questão nova" : (fresh < NF.n ? "Só " : "") + `${fresh} ${fresh === 1 ? "nova" : "novas"}` + (sem.length ? ` · sem novas: ${sem.length === 1 ? escH(pFull(sem[0])) : (AC === "dor" ? "temas " : "pontos ") + rangeTxt(sem.map(pNum))}` : "");
   const nSel = me => NF.pts.filter(p=>PTI[p].me === me).length;
-  const auto = NF.pts.length ? fName(NF.pts) : "Nome do filtro";
+  const auto = com.length ? fName(com) : "Nome do filtro";
   let h = `<form class="nf" id="nf">
       <div class="frow seg"${MEs.length < 2 ? " hidden" : ""}>${MEs.map(me=>`<button class="chip" type="button" data-me="${me}" aria-pressed="${NF.me===me}">${me}${nSel(me) ? ` <span class="src">· ${nSel(me)}</span>` : ""}</button>`).join("")}</div>
-      <div class="frow"><button class="chip" type="button" data-all="1" aria-pressed="${!!allOn}">Todos</button>${pts.map(p=>`<button class="chip" type="button" data-p="${p}" aria-pressed="${NF.pts.includes(p)}">${p === ECO ? "" : `<span class="pk">${pNum(p)}</span>`}${escH(ptShort(p))} <span class="src">${nAll[p]||0}</span></button>`).join("")}</div>
+      <div class="frow"><button class="chip" type="button" data-all="1" aria-pressed="${!!allOn}">Todos</button>${pts.map(p=>`<button class="chip" type="button" data-p="${p}" aria-pressed="${NF.pts.includes(p)}">${p === ECO ? "" : `<span class="pk">${pNum(p)}</span>`}${escH(ptShort(p))} <span class="src">${NF.nv ? nvP(p) : nAll[p]||0}</span></button>`).join("")}</div>
       <div class="frow seg">${[10,20,50,100].map(v=>`<button class="chip" type="button" data-n="${v}" aria-pressed="${NF.n===v}">${v}</button>`).join("")}</div>
       <input class="nf-nome" id="nf-nome" type="text" maxlength="60" autocomplete="off" placeholder="${escH(auto)}" value="${escH(NFNOME)}" aria-label="Nome do filtro">
-      <label class="ck"><input type="checkbox" id="nf-sim" ${NF.sim ? "checked" : ""}> Modo simulado</label>
-      <div class="go"><button class="btn primary" type="submit" ${NF.pts.length ? "" : "disabled"}>Criar</button>${NF.pts.length ? `<span class="src">${uni.length} questões · ${fresh} inéditas</span>` : ""}</div>
+      <div class="cks"><label class="ck"><input type="checkbox" id="nf-nv" ${NF.nv ? "checked" : ""}> Só questões novas</label><label class="ck"><input type="checkbox" id="nf-sim" ${NF.sim ? "checked" : ""}> Modo simulado</label></div>
+      <div class="go"><button class="btn primary" type="submit" ${NF.pts.length && !(NF.nv && !fresh) ? "" : "disabled"}>Criar</button>${conta ? `<span class="src" id="nf-conta">${conta}</span>` : ""}</div>
     </form>`;
   h += fList().map(([k,f])=>{
     const ids = fIdx(f), n = ids.length, r = f.r || {}, na = ids.filter(i=>(r[Q[i].id]||{}).pick != null).length, ok = ids.filter(i=>(r[Q[i].id]||{}).pick === Q[i].a).length;
@@ -1682,10 +1686,12 @@ function renderFView(){
       FL()[k] = {del: 1, u: now()}; save(); renderList(false); return; }
   });
   o.addEventListener("input", e=>{ if (e.target.id === "nf-nome") NFNOME = e.target.value; });
-  o.addEventListener("change", e=>{ if (e.target.id === "nf-sim") { NF.sim = e.target.checked; keepNF(); } });
+  o.addEventListener("change", e=>{ if (e.target.id === "nf-sim") { NF.sim = e.target.checked; keepNF(); } if (e.target.id === "nf-nv") { NF.nv = e.target.checked; keepNF(); redraw(); const c = document.getElementById("nf-nv"); if (c) c.focus(); } });
   o.addEventListener("submit", e=>{
     e.preventDefault(); if (!NF.pts.length) return;
-    const pts = NF.pts.slice().sort((a,b)=>a-b), set = buildSet(pts, NF.n); if (!set.length) return;
+    let pts = NF.pts.slice().sort((a,b)=>a-b);
+    if (NF.nv) { const U = useMap(), c = candidates(pts); pts = pts.filter(p=>c[p].some(i=>!U[Q[i].id])); }
+    const set = buildSet(pts, NF.n, null, NF.nv); if (!set.length) return;
     const t = now(), k = "f" + t.toString(36) + Math.random().toString(36).slice(2, 5);
     FL()[k] = {n: NFNOME.trim() || fName(pts), t, pts, ids: set.map(x=>Q[x[0]].id), pt: set.map(x=>x[1]), sim: NF.sim ? 1 : 0, r: {}, el: 0, fim: 0, u: t};
     NFNOME = ""; save(); openSess(k);
