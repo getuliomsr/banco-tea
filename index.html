@@ -131,6 +131,10 @@ details.filt[open] summary{margin-bottom:10px}
 details.filt .fbody{display:grid;gap:12px}
 details.sheet summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:500;list-style-position:inside}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:4px;margin-top:10px}
+.gnav{display:flex;align-items:center;gap:6px;margin-top:10px}.gnav[hidden]{display:none}
+.gnav .btn{padding:7px 12px}.gnav .btn[disabled]{opacity:.4;cursor:default}
+.gnav select{font:500 13px/1.2 var(--f-ui);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 8px;font-variant-numeric:tabular-nums}
+@media (pointer:coarse){.gnav select{font-size:16px}}
 .cell{font:500 12px/1 var(--f-mono);height:28px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:4px;cursor:pointer;font-variant-numeric:tabular-nums}
 .fi-pc{font-weight:600;color:var(--ink,inherit)}
 .cell.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
@@ -580,6 +584,7 @@ a.bib-cap:hover .t{color:var(--accent)}
     </div></details>
     <div class="pdfbar"><div class="cont" id="cont"></div><button class="btn" id="btn-pdf" type="button" title="Exportar as questões desta lista em PDF">Exportar PDF</button></div>
     <details class="sheet" id="sheet"><summary>Cartão-resposta</summary>
+      <div class="gnav" id="gnav" hidden><button class="btn" type="button" data-b="-1" aria-label="Bloco anterior">←</button><select id="gsel" aria-label="Questões mostradas no cartão-resposta"></select><button class="btn" type="button" data-b="1" aria-label="Próximo bloco">→</button></div>
       <div class="grid" id="grid"></div>
       <div class="legend" id="legend">Verde: acerto · vermelho: erro · tracejado: gabarito visto · ★: marcada</div>
     </details>
@@ -898,9 +903,20 @@ function renderCont(){
     : `<button class="btn primary" id="btn-cont">Continuar → questão ${filtered().indexOf(nx)+1}</button>`;
 }
 
+/* Cartão-resposta: lista com mais de 120 questões aparece em blocos de 100; o bloco acompanha a página aberta. */
+const GN = 100, GMAX = 120; let GB = 0, GK = "", GIDS = [];
 function renderGrid(ids){
-  const g = document.getElementById("grid"); g.innerHTML = "";
-  ids.forEach((i,k)=>{
+  const nav = document.getElementById("gnav"), sel = document.getElementById("gsel"), cut = ids.length > GMAX, nb = cut ? Math.ceil(ids.length / GN) : 1;
+  const k0 = [TAB, page, PAGE, ids.length, ids[0]].join("/");
+  if (k0 !== GK) { GK = k0; GB = cut ? Math.floor(page * PAGE / GN) : 0; }
+  GB = Math.max(0, Math.min(GB, nb - 1)); GIDS = ids; nav.hidden = !cut;
+  if (cut) {
+    if (sel.dataset.n !== String(ids.length)) { sel.dataset.n = ids.length; sel.innerHTML = Array.from({length: nb}, (_, b)=>`<option value="${b}">${b*GN+1}–${Math.min(ids.length, (b+1)*GN)}</option>`).join(""); }
+    sel.value = String(GB); nav.querySelector('[data-b="-1"]').disabled = GB === 0; nav.querySelector('[data-b="1"]').disabled = GB === nb - 1;
+  }
+  const g = document.getElementById("grid"), ini = cut ? GB * GN : 0; g.innerHTML = "";
+  (cut ? ids.slice(ini, ini + GN) : ids).forEach((i,n)=>{
+    const k = ini + n;
     const c = document.createElement("button");
     c.className = cellCls(i);
     c.textContent = k+1; c.id = "c"+i; c.setAttribute("aria-label","Ir para a questão "+(k+1)+(marked(i)?" (marcada)":""));
@@ -908,6 +924,9 @@ function renderGrid(ids){
     g.appendChild(c);
   });
 }
+
+document.getElementById("gnav").addEventListener("click", e=>{ const b = e.target.closest("[data-b]"); if (b && !b.disabled) { GB += +b.dataset.b; renderGrid(GIDS); } });
+document.getElementById("gsel").addEventListener("change", e=>{ GB = +e.target.value; renderGrid(GIDS); });
 
 function updateStats(){
   const nm = ORDER.filter(marked).length; document.getElementById("fs-mk").textContent = "★ Marcadas" + (nm ? ` (${nm})` : "");
